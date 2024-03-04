@@ -1,5 +1,11 @@
+import config.ConfigReader;
+import config.Configuration;
+
+import java.util.Optional;
+
 public class Monitor {
     public static void main(String[] args) {
-        System.out.println("Initial commit");
+        Optional<Configuration> configuration = ConfigReader.Build(args[0]);
+        System.out.println(configuration.isPresent() ? configuration.get().getProbes() : "");
     }
 }
