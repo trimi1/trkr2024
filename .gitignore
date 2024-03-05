@@ -43,4 +43,8 @@ bin/
 
 ### Mac OS ###
 .DS_Store
+<<<<<<< HEAD
 /src/main/resources/
+=======
+/src/main/resources/
+>>>>>>> efb2cce7cb9bca533b7771b250ddd91f77fc8476
