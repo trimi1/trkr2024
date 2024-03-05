@@ -13,5 +13,6 @@ public class Monitor {
         }
 
         Configuration config = configuration.get();
+        System.out.println(config);
     }
 }
