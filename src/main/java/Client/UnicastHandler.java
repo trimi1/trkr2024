@@ -41,14 +41,36 @@ public class UnicastHandler implements Runnable {
         switch (result) {
             case 0:
                 //Réception d'un message d'ajout d'un service
+                handleNewMon(message);
                 break;
             case 2:
                 //Réception d'un message pour lister les services actuellements monitorés
+                handleListMon(message);
                 break;
             case 4:
                 //Réception d'un message pour demander l'état d'un service
-                System.out.println("Message is a PROBE message");
+                handleRequest(message);
                 break;
+        }
+
+    }
+
+    private void handleRequest(String message) {
+        if (!message.matches(Analyzer.REQUEST_REGEX)) {
+            return;
+        }
+
+    }
+
+    private void handleListMon(String message) {
+        if (!message.matches(Analyzer.LISTMON_REGEX)) {
+            return;
+        }
+    }
+
+    private void handleNewMon(String message) {
+        if (!message.matches(Analyzer.NEWMON_REGEX)) {
+            return;
         }
 
     }
