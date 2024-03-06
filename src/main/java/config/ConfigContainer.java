@@ -1,5 +1,7 @@
 package config;
 
+import java.util.Map;
+
 public class ConfigContainer {
     private final StaticConfig staticConfig;
     private DynamicConfig dynamicConfig;
@@ -8,7 +10,6 @@ public class ConfigContainer {
         this.staticConfig = staticConfig;
         this.dynamicConfig = dynamicConfig;
     }
-
 
     public StaticConfig getStaticConfig() {
         return this.staticConfig;
@@ -22,4 +23,23 @@ public class ConfigContainer {
         this.dynamicConfig = dynamicConfig;
     }
 
+    public record StaticConfig (
+            String multicastAddress,
+            int multicastPort,
+            String multicastInterface,
+            int clientPort,
+            boolean tls,
+            String aesKey
+    ) {
+    }
+
+    public static class DynamicConfig {
+        Map<String, Integer> protocolsDelay;
+        Map<String, String> probes;
+
+        public DynamicConfig(Map<String, Integer> protocolsDelay, Map<String, String> probes) {
+            this.protocolsDelay = protocolsDelay;
+            this.probes = probes;
+        }
+    }
 }

@@ -21,14 +21,14 @@ public class ConfigReader {
 
     private static ConfigContainer getInstanceFromDefaultConfig(DefaultConfiguration defaultConfiguration) {
         return new ConfigContainer(
-                new StaticConfig(
+                new ConfigContainer.StaticConfig(
                         defaultConfiguration.multicastAddress(),
                         defaultConfiguration.multicastPort(),
                         defaultConfiguration.multicastInterface(),
                         defaultConfiguration.clientPort(),
                         defaultConfiguration.tls(),
                         defaultConfiguration.aesKey()),
-                new DynamicConfig(
+                new ConfigContainer.DynamicConfig(
                         defaultConfiguration.protocolsDelay(),
                         defaultConfiguration.probes()));
     }
@@ -42,7 +42,6 @@ public class ConfigReader {
             String aesKey,
             Map<String, Integer> protocolsDelay,
             Map<String, String> probes
-
     ) {
     }
 }
