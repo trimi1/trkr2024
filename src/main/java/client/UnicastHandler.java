@@ -6,6 +6,8 @@ import be.helmo.reseau.analyzer.Analyzer;
 import java.io.*;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.regex.Matcher;
@@ -15,6 +17,7 @@ public class UnicastHandler {
     private ServerSocket serverSocket;
     private final Analyzer analyzer;
     private final String configFilePath = "src/main/resources/config.json";
+    private final String statesFilePath = "src/main/resources/states.json";
 
     public UnicastHandler(int port) throws IOException {
 
@@ -69,7 +72,7 @@ public class UnicastHandler {
                 break;
             case 2:
                 //Réception d'un message pour lister les services actuellements monitorés
-                handleListMon(message);
+                handleListMon(message,toClient);
                 break;
             case 4:
                 //Réception d'un message pour demander l'état d'un service
@@ -85,10 +88,11 @@ public class UnicastHandler {
 
     }
 
-    private void handleListMon(String message) {
+    private void handleListMon(String message,PrintWriter toClient) {
         if (!message.matches(Analyzer.LISTMON_REGEX)) {
             return;
         }
+        List<String> services = ConfigReader.readServices(statesFilePath);
 
     }
 

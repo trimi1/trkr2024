@@ -5,6 +5,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Optional;
 
 public class ConfigReader {
@@ -19,5 +22,24 @@ public class ConfigReader {
             e.printStackTrace();
         }
         return Optional.empty();
+    }
+    public static List<String> readServices(String filePath) {
+        ObjectMapper objectMapper = new ObjectMapper();
+        List<String> keyList = new ArrayList<>();
+        try {
+            JsonNode jsonNode = objectMapper.readTree(new File(filePath));
+
+            if (jsonNode.has("services")) {
+                JsonNode servicesNode = jsonNode.get("services");
+                Iterator<String> fieldNames = servicesNode.fieldNames();
+
+                while (fieldNames.hasNext()) {
+                    keyList.add(fieldNames.next());
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return keyList;
     }
 }

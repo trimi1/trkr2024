@@ -1,5 +1,7 @@
 {
   "services": {
-
+    "http1": "OK",
+    "http2": "ALARM",
+    "http3": "DOWN"
   }
 }
