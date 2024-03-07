@@ -4,11 +4,12 @@ import handler.task.Task;
 
 import java.net.Socket;
 import java.util.concurrent.BlockingDeque;
+import java.util.concurrent.BlockingQueue;
 
 public class Worker implements Runnable {
-    private final BlockingDeque<Task> tasks;
+    private final BlockingQueue<Task> tasks;
 
-    public Worker(BlockingDeque<Task> tasks) {
+    public Worker(BlockingQueue<Task> tasks) {
         this.tasks = tasks;
     }
 
