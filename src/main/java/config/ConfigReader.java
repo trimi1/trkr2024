@@ -27,13 +27,13 @@ public class ConfigReader {
         return instance;
     }
 
-    private JsonNode readJsonFile() throws IOException {
+    private JsonNode readJsonFile(String filePath) throws IOException {
         return new ObjectMapper().readTree(new File(filePath));
     }
 
-    private Optional<JsonNode> getNode(String nodeName) {
+    private Optional<JsonNode> getNode(String filePath, String nodeName) {
         try {
-            JsonNode jsonNode = this.readJsonFile();
+            JsonNode jsonNode = this.readJsonFile(filePath);
             if (jsonNode.has(nodeName)) {
                 return Optional.of(jsonNode.get(nodeName));
             }
@@ -43,9 +43,9 @@ public class ConfigReader {
         return Optional.empty();
     }
 
-    public Optional<String> getValueForKey(String key) {
+    public Optional<String> getValueForKey(String filePath, String key) {
         try {
-            JsonNode jsonNode = this.readJsonFile();
+            JsonNode jsonNode = this.readJsonFile(filePath);
             if (jsonNode.has(key)) {
                 return Optional.of(jsonNode.get(key).asText());
             }
@@ -55,16 +55,16 @@ public class ConfigReader {
         return Optional.empty();
     }
 
-    public Optional<List<Service>> getServices() {
-        return this.getNode("probes").map(probesNode ->
+    public Optional<List<Service>> getServices(String filePath) {
+        return this.getNode(filePath, "probes").map(probesNode ->
                 StreamSupport.stream(Spliterators.spliteratorUnknownSize(probesNode.fields(), Spliterator.ORDERED), false)
                         .map(field -> new Service(field.getKey(), field.getValue().asText()))
                         .collect(Collectors.toList())
         );
     }
 
-    public Optional<List<Service>> getServicesForProtocol(String protocol) {
-        return this.getNode("probes").map(probesNode ->
+    public Optional<List<Service>> getServicesForProtocol(String filePath, String protocol) {
+        return this.getNode(filePath, "probes").map(probesNode ->
                 StreamSupport.stream(Spliterators.spliteratorUnknownSize(probesNode.fields(), Spliterator.ORDERED), false)
                         .filter(field -> field.getKey().contains(protocol))
                         .map(field -> new Service(field.getKey(), field.getValue().asText()))
@@ -72,8 +72,8 @@ public class ConfigReader {
         );
     }
 
-    public Optional<String> printDelayForProtocol(String protocol) {
-        return this.getNode("protocolsDelay").flatMap(protocolsDelayNode ->
+    public Optional<String> printDelayForProtocol(String filePath, String protocol) {
+        return this.getNode(filePath, "protocolsDelay").flatMap(protocolsDelayNode ->
                 StreamSupport.stream(Spliterators.spliteratorUnknownSize(protocolsDelayNode.fields(), Spliterator.ORDERED), false)
                         .filter(field -> field.getKey().contains(protocol))
                         .map(Map.Entry::getValue)
