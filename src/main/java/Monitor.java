@@ -1,4 +1,5 @@
 
+import Client.UnicastHandler;
 import config.ConfigContainer;
 import config.ConfigReader;
 import handler.multicast.MulticastHandler;
@@ -24,7 +25,9 @@ public class Monitor {
         var configContainer = optionalConfigContainer.get();
         var staticConfig = configContainer.getStaticConfig();
         var dynamicConfig = configContainer.getDynamicConfig();
+        var unicastHandler = new UnicastHandler(staticConfig.clientPort());
 
+        unicastHandler.startListening();
         BlockingDeque<Task> tasks = new LinkedBlockingDeque<>();
         var worker = new Worker(tasks);
         new Thread(worker).start();
