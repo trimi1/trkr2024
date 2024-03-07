@@ -3,6 +3,8 @@ package client;
 
 import be.helmo.reseau.analyzer.Analyzer;
 import be.helmo.reseau.builder.Builder;
+import config.ConfigReader;
+import handler.task.Service;
 
 import java.io.*;
 import java.net.ServerSocket;
@@ -19,12 +21,14 @@ public class UnicastHandler {
     private final Analyzer analyzer;
     private final String configFilePath = "src/main/resources/config.json";
     private final String statesFilePath = "src/main/resources/states.json";
+    private final ConfigReader configReader;
 
     public UnicastHandler(int port) throws IOException {
 
         analyzer = Analyzer.getInstance();
         serverSocket = new ServerSocket(port);
         serverSocket.setReuseAddress(true);
+        configReader = ConfigReader.getInstance();
     }
 
     public void startListening() {
@@ -92,8 +96,8 @@ public class UnicastHandler {
         if (matcher.find()) {
             String id = matcher.group("Id");
 
-            Optional<String> state = ConfigReader.readFieldValue(statesFilePath, "services", id);
-            Optional<String> aurl = ConfigReader.readFieldValue(configFilePath, "probes", id);
+            Optional<String> state = configReader.getValueForKey(statesFilePath, id);
+            Optional<String> aurl = configReader.getValueForKey(configFilePath, id);
 
             if (aurl.isPresent() && state.isPresent()) {
                 String url = extractUrlFromAurl(aurl.get());
@@ -113,7 +117,7 @@ public class UnicastHandler {
         if (!message.matches(Analyzer.LISTMON_REGEX)) {
             return;
         }
-        List<String> services = ConfigReader.readServices(statesFilePath);
+        Optional<List<Service>> services = configReader.getServices(statesFilePath);
         String servicesMessage = Builder.buildMon(services);
         toClient.write(servicesMessage);
         toClient.flush();
