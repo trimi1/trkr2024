@@ -43,6 +43,26 @@ public class ConfigReader {
         return Optional.empty();
     }
 
+    public Optional<String> getValueForKey(String key) {
+        try {
+            JsonNode jsonNode = this.readJsonFile();
+            if (jsonNode.has(key)) {
+                return Optional.of(jsonNode.get(key).asText());
+            }
+        } catch (IOException e) {
+            System.out.println(e.getMessage());
+        }
+        return Optional.empty();
+    }
+
+    public Optional<List<Service>> getServices() {
+        return this.getNode("probes").map(probesNode ->
+                StreamSupport.stream(Spliterators.spliteratorUnknownSize(probesNode.fields(), Spliterator.ORDERED), false)
+                        .map(field -> new Service(field.getKey(), field.getValue().asText()))
+                        .collect(Collectors.toList())
+        );
+    }
+
     public Optional<List<Service>> getServicesForProtocol(String protocol) {
         return this.getNode("probes").map(probesNode ->
                 StreamSupport.stream(Spliterators.spliteratorUnknownSize(probesNode.fields(), Spliterator.ORDERED), false)
