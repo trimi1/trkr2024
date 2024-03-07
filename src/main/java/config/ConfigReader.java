@@ -11,17 +11,15 @@ import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
 public class ConfigReader {
-    private final String filePath;
-
     private static ConfigReader instance;
 
-    private ConfigReader(String filePath) {
-        this.filePath = filePath;
+    private ConfigReader() {
+
     }
 
-    public static ConfigReader getInstance(String filePath) {
+    public static ConfigReader getInstance() {
         if (instance == null) {
-            instance = new ConfigReader(filePath);
+            instance = new ConfigReader();
         }
 
         return instance;
