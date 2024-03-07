@@ -9,7 +9,9 @@ import handler.worker.Worker;
 import java.io.IOException;
 import java.util.Optional;
 import java.util.concurrent.BlockingDeque;
+import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingDeque;
+import java.util.concurrent.LinkedBlockingQueue;
 
 
 public class Monitor {
@@ -28,7 +30,8 @@ public class Monitor {
         var unicastHandler = new UnicastHandler(staticConfig.clientPort());
 
         unicastHandler.startListening();
-        BlockingDeque<Task> tasks = new LinkedBlockingDeque<>();
+        BlockingQueue<Task> tasks = new LinkedBlockingQueue<>();
+
         var worker = new Worker(tasks);
         new Thread(worker).start();
 
