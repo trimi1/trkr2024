@@ -42,4 +42,21 @@ public class ConfigReader {
         }
         return keyList;
     }
+    public static Optional<String> readFieldValue(String filePath, String field, String key) {
+        ObjectMapper objectMapper = new ObjectMapper();
+        try {
+            JsonNode jsonNode = objectMapper.readTree(new File(filePath));
+
+            if (jsonNode.has(field)) {
+                JsonNode servicesNode = jsonNode.get(field);
+                if (servicesNode.has(key)) {
+                    return Optional.of(servicesNode.get(key).asText());
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return Optional.empty();
+    }
+
 }
