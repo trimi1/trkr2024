@@ -2,10 +2,13 @@ package client;
 
 
 import be.helmo.reseau.analyzer.Analyzer;
+import be.helmo.reseau.builder.Builder;
 
 import java.io.*;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.regex.Matcher;
@@ -15,6 +18,7 @@ public class UnicastHandler {
     private ServerSocket serverSocket;
     private final Analyzer analyzer;
     private final String configFilePath = "src/main/resources/config.json";
+    private final String statesFilePath = "src/main/resources/states.json";
 
     public UnicastHandler(int port) throws IOException {
 
@@ -69,30 +73,54 @@ public class UnicastHandler {
                 break;
             case 2:
                 //Réception d'un message pour lister les services actuellements monitorés
-                handleListMon(message);
+                handleListMon(message, toClient);
                 break;
             case 4:
                 //Réception d'un message pour demander l'état d'un service
-                handleRequest(message);
+                handleRequest(message, toClient);
                 break;
         }
     }
 
-    private void handleRequest(String message) {
+    private void handleRequest(String message, PrintWriter toClient) {
         if (!message.matches(Analyzer.REQUEST_REGEX)) {
             return;
         }
 
+        Pattern pattern = Pattern.compile(Analyzer.REQUEST_REGEX);
+        Matcher matcher = pattern.matcher(message);
+        if (matcher.find()) {
+            String id = matcher.group("Id");
+
+            Optional<String> state = ConfigReader.readFieldValue(statesFilePath, "services", id);
+            Optional<String> aurl = ConfigReader.readFieldValue(configFilePath, "probes", id);
+
+            if (aurl.isPresent() && state.isPresent()) {
+                String url = extractUrlFromAurl(aurl.get());
+                toClient.write(Builder.buildRespond(id, url, state.get()));
+                toClient.flush();
+            }
+        }
     }
 
-    private void handleListMon(String message) {
+    private String extractUrlFromAurl(String aurl) {
+        Pattern pattern = Pattern.compile(Analyzer.AUGMENTED_URL_REGEX);
+        Matcher matcher = pattern.matcher(aurl);
+        return matcher.find() ? matcher.group("Url") : "";
+    }
+
+    private void handleListMon(String message, PrintWriter toClient) {
         if (!message.matches(Analyzer.LISTMON_REGEX)) {
             return;
         }
-
+        List<String> services = ConfigReader.readServices(statesFilePath);
+        String servicesMessage = Builder.buildMon(services);
+        toClient.write(servicesMessage);
+        toClient.flush();
     }
 
-    public void handleNewMon(String message) {
+
+    private void handleNewMon(String message) {
         if (!message.matches(Analyzer.NEWMON_REGEX)) {
             return;
         }
