@@ -1,4 +1,6 @@
-package Client;
+package client;
+
+
 import be.helmo.reseau.analyzer.Analyzer;
 
 import java.io.*;
@@ -6,10 +8,13 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class UnicastHandler {
     private ServerSocket serverSocket;
-    private Analyzer analyzer;
+    private final Analyzer analyzer;
+    private final String configFilePath = "src/main/resources/config.json";
 
     public UnicastHandler(int port) throws IOException {
 
@@ -22,6 +27,7 @@ public class UnicastHandler {
         ExecutorService executorService = Executors.newSingleThreadExecutor();
         executorService.submit(this::listenForUnicastMessages);
     }
+
     private void listenForUnicastMessages() {
         while (true) {
             try {
@@ -32,6 +38,7 @@ public class UnicastHandler {
             }
         }
     }
+
     private void handleClient(Socket client) {
         try (BufferedReader fromClient = new BufferedReader(new InputStreamReader(client.getInputStream()));
              PrintWriter toClient = new PrintWriter(new OutputStreamWriter(client.getOutputStream()), true)) {
@@ -51,6 +58,7 @@ public class UnicastHandler {
             }
         }
     }
+
     private void analyzeAndRespond(String message, PrintWriter toClient) {
         int result = analyzer.analyze(message);
 
@@ -81,12 +89,23 @@ public class UnicastHandler {
         if (!message.matches(Analyzer.LISTMON_REGEX)) {
             return;
         }
+
     }
 
-    private void handleNewMon(String message) {
+    public void handleNewMon(String message) {
         if (!message.matches(Analyzer.NEWMON_REGEX)) {
             return;
         }
-
+        Pattern pattern = Pattern.compile(Analyzer.NEWMON_REGEX);
+        Matcher matcher = pattern.matcher(message);
+        if (matcher.find()) {
+            String aurl = matcher.group("Aurl");
+            Pattern pattern1 = Pattern.compile(Analyzer.AUGMENTED_URL_REGEX);
+            Matcher matcher1 = pattern1.matcher(aurl);
+            if (matcher1.find()) {
+                String id = matcher1.group("Id");
+                ConfigWriter.addAurl(configFilePath, id, aurl);
+            }
+        }
     }
 }
