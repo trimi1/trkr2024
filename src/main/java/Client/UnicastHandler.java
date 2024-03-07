@@ -1,43 +1,59 @@
 package Client;
-
 import be.helmo.reseau.analyzer.Analyzer;
 
-import java.net.DatagramPacket;
-import java.net.DatagramSocket;
+import java.io.*;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
-public class UnicastHandler implements Runnable {
-    private DatagramSocket socket;
-    private final int unicastPort;
+public class UnicastHandler {
+    private ServerSocket serverSocket;
+    private Analyzer analyzer;
 
-    public UnicastHandler(int unicastPort) {
-        this.unicastPort = unicastPort;
-        startThread();
+    public UnicastHandler(int port) throws IOException {
+
+        analyzer = Analyzer.getInstance();
+        serverSocket = new ServerSocket(port);
+        serverSocket.setReuseAddress(true);
     }
 
-    @Override
-    public void run() {
-        try {
-            int MAX_LEN = 1000;
-            socket = new DatagramSocket(unicastPort);
-            byte[] buffer = new byte[MAX_LEN];
-            DatagramPacket packet = new DatagramPacket(buffer, MAX_LEN);
-            socket.receive(packet);
-            String message = new String(buffer);
-            analyzeMessage(message);
-            System.out.println(message);
-            socket.close();
-        } catch (Exception e) {
-            e.printStackTrace();
-        } finally {
-            if (socket != null && !socket.isClosed()) {
-                socket.close();
+    public void startListening() {
+        ExecutorService executorService = Executors.newSingleThreadExecutor();
+        executorService.submit(this::listenForUnicastMessages);
+    }
+    private void listenForUnicastMessages() {
+        while (true) {
+            try {
+                Socket client = serverSocket.accept();
+                handleClient(client);
+            } catch (IOException e) {
+                System.out.println("Error accepting client connection: " + e.getMessage());
             }
         }
     }
+    private void handleClient(Socket client) {
+        try (BufferedReader fromClient = new BufferedReader(new InputStreamReader(client.getInputStream()));
+             PrintWriter toClient = new PrintWriter(new OutputStreamWriter(client.getOutputStream()), true)) {
 
-    public void analyzeMessage(String message) {
-        Analyzer analyzer = new Analyzer();
+            String message = fromClient.readLine();
+            if (message != null) {
+                System.out.println(message);
+                analyzeAndRespond(message, toClient);
+            }
+        } catch (IOException e) {
+            System.out.println("Error handling client: " + e.getMessage());
+        } finally {
+            try {
+                client.close();
+            } catch (IOException e) {
+                System.out.println("Error closing client: " + e.getMessage());
+            }
+        }
+    }
+    private void analyzeAndRespond(String message, PrintWriter toClient) {
         int result = analyzer.analyze(message);
+
         switch (result) {
             case 0:
                 //Réception d'un message d'ajout d'un service
@@ -52,7 +68,6 @@ public class UnicastHandler implements Runnable {
                 handleRequest(message);
                 break;
         }
-
     }
 
     private void handleRequest(String message) {
@@ -73,9 +88,5 @@ public class UnicastHandler implements Runnable {
             return;
         }
 
-    }
-
-    public void startThread() {
-        (new Thread(this)).start();
     }
 }
