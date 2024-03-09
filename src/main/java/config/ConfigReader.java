@@ -2,7 +2,7 @@ package config;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import handler.task.Service;
+import domain.Service;
 
 import java.io.File;
 import java.io.IOException;
@@ -14,7 +14,6 @@ public class ConfigReader {
     private static ConfigReader instance;
 
     private ConfigReader() {
-
     }
 
     public static ConfigReader getInstance() {
@@ -70,7 +69,7 @@ public class ConfigReader {
         );
     }
 
-    public Optional<String> printDelayForProtocol(String filePath, String protocol) {
+    public Optional<String> getDelayForProtocol(String filePath, String protocol) {
         return this.getNode(filePath, "protocolsDelay").flatMap(protocolsDelayNode ->
                 StreamSupport.stream(Spliterators.spliteratorUnknownSize(protocolsDelayNode.fields(), Spliterator.ORDERED), false)
                         .filter(field -> field.getKey().contains(protocol))

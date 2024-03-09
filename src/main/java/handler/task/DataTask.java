@@ -1,19 +1,21 @@
 package handler.task;
 
+import domain.UtilsInfo;
+
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.net.Socket;
 
 public class DataTask implements Task {
-    private final UnicastInfo unicastInfo;
+    private final UtilsInfo utilsInfo;
 
-    public DataTask(UnicastInfo unicastInfo) {
-        this.unicastInfo = unicastInfo;
+    public DataTask(UtilsInfo unicastInfo) {
+        this.utilsInfo = unicastInfo;
     }
 
     @Override
     public void execute() {
-        try (Socket unicastSocket = new Socket(unicastInfo.address(), unicastInfo.port());
+        try (Socket unicastSocket = new Socket(utilsInfo.address(), utilsInfo.port());
              PrintWriter out = new PrintWriter(unicastSocket.getOutputStream(), true)) {
             out.println("");
         } catch (IOException e) {

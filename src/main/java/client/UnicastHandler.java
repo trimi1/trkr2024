@@ -4,7 +4,7 @@ package client;
 import be.helmo.reseau.analyzer.Analyzer;
 import be.helmo.reseau.builder.Builder;
 import config.ConfigReader;
-import handler.task.Service;
+import domain.Service;
 
 import java.io.*;
 import java.net.ServerSocket;

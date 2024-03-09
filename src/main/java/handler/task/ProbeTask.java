@@ -1,23 +1,23 @@
 package handler.task;
 
+import domain.UtilsInfo;
+
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.net.Socket;
 
 public class ProbeTask implements Task {
-    private final UnicastInfo unicastInfo;
-    private final Protocol protocol;
+    private final UtilsInfo utilsInfo;
 
-    public ProbeTask(UnicastInfo unicastInfo, Protocol protocol) {
-        this.unicastInfo = unicastInfo;
-        this.protocol = protocol;
+    public ProbeTask(UtilsInfo utilsInfo) {
+        this.utilsInfo = utilsInfo;
     }
 
     @Override
     public void execute() {
-        String protocol = this.protocol.toString().substring(0, 4).toLowerCase();
+        String protocol = this.utilsInfo.protocol().toString().substring(0, 4).toLowerCase();
 
-        try (Socket unicastSocket = new Socket(unicastInfo.address(), unicastInfo.port());
+        try (Socket unicastSocket = new Socket(utilsInfo.address(), utilsInfo.port());
              PrintWriter out = new PrintWriter(unicastSocket.getOutputStream(), true)) {
             out.println("");
         } catch (IOException e) {

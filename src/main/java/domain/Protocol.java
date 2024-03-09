@@ -1,4 +1,4 @@
-package handler.task;
+package domain;
 
 public enum Protocol {
     HTTPS,
