@@ -11,6 +11,7 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.regex.Matcher;
@@ -22,13 +23,15 @@ public class UnicastHandler {
     private final String configFilePath = "src/main/resources/config.json";
     private final String statesFilePath = "src/main/resources/states.json";
     private final ConfigReader configReader;
+    private ConcurrentHashMap servicesStates;
 
-    public UnicastHandler(int port) throws IOException {
+    public UnicastHandler(int port, ConcurrentHashMap servicesStates) throws IOException {
 
         analyzer = Analyzer.getInstance();
         serverSocket = new ServerSocket(port);
         serverSocket.setReuseAddress(true);
         configReader = ConfigReader.getInstance();
+        this.servicesStates = servicesStates;
     }
 
     public void startListening() {

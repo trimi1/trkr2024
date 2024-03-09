@@ -7,6 +7,7 @@ import handler.worker.Worker;
 import java.io.IOException;
 import java.util.Optional;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.LinkedBlockingQueue;
 
 
@@ -19,9 +20,9 @@ public class Monitor {
             System.out.println("La configuration n'est pas correcte.");
             return;
         }
-
+        var servicesStates = new ConcurrentHashMap();
         var configuration = optionalConfiguration.get();
-        var unicastHandler = new UnicastHandler(configuration.clientPort());
+        var unicastHandler = new UnicastHandler(configuration.clientPort(),servicesStates);
         unicastHandler.startListening();
         BlockingQueue<Task> tasks = new LinkedBlockingQueue<>();
 
