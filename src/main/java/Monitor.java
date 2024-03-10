@@ -1,6 +1,7 @@
 import client.UnicastHandler;
 import config.ConfigBuilder;
 import config.Configuration;
+import handler.multicast.MulticastHandler;
 import handler.task.Task;
 import handler.worker.Worker;
 
@@ -25,7 +26,8 @@ public class Monitor {
         var unicastHandler = new UnicastHandler(configuration.clientPort(),servicesStates);
         unicastHandler.startListening();
         BlockingQueue<Task> tasks = new LinkedBlockingQueue<>();
-
+        var multicastHandler = new MulticastHandler(tasks, configuration.multicastAddress(), configuration.multicastPort(), configuration.multicastInterface());
+        new Thread(multicastHandler).start();
         var worker = new Worker(tasks);
         new Thread(worker).start();
 

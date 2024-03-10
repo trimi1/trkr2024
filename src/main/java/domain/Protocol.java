@@ -1,8 +1,8 @@
 package domain;
 
 public enum Protocol {
-    HTTPS("Https"),
-    SNMP("Snmp");
+    HTTPS("https"),
+    SNMP("snmp");
 
     private final String label;
 
@@ -12,5 +12,14 @@ public enum Protocol {
 
     public String getLabel() {
         return this.label;
+    }
+
+    public static Protocol fromString(String label) {
+        for (Protocol protocol : Protocol.values()) {
+            if (protocol.label.equals(label)) {
+                return protocol;
+            }
+        }
+        return null;
     }
 }
