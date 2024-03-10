@@ -1,5 +1,7 @@
 package domain;
 
+import java.util.Optional;
+
 public enum Protocol {
     HTTPS("https"),
     SNMP("snmp");
@@ -14,12 +16,12 @@ public enum Protocol {
         return this.label;
     }
 
-    public static Protocol fromString(String label) {
+    public static Optional<Protocol> fromString(String label) {
         for (Protocol protocol : Protocol.values()) {
-            if (protocol.label.equals(label)) {
-                return protocol;
+            if (protocol.label.equals(label.toLowerCase())) {
+                return Optional.of(protocol);
             }
         }
-        return null;
+        return Optional.empty();
     }
 }

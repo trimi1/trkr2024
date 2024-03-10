@@ -8,7 +8,7 @@ import handler.task.*;
 
 import java.io.IOException;
 import java.net.*;
-import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.BlockingQueue;
 import java.util.regex.Matcher;
@@ -16,68 +16,52 @@ import java.util.regex.Pattern;
 
 public class MulticastHandler implements Runnable {
     private final BlockingQueue<Task> tasks;
-    private final String multicastAdress;
-    private final int multicastPort;
-    private final String multicastInterface;
+    private final MulticastSocket socket;
+    private final InetSocketAddress groupAddress;
+    private final InetAddress inetAddress;
+    private final NetworkInterface networkInterface;
+    private final byte[] buffer = new byte[100];
+    private final DatagramPacket messageIn;
+    private final IAnalyzer analyzer;
 
-    //configuration.multicastAdress(), configuration.multicastPort(), configuration.multicastInterface());
-    public MulticastHandler(BlockingQueue<Task> tasks, String multicastAdress, int multicastPort, String multicastInterface) {
+    public MulticastHandler(BlockingQueue<Task> tasks, String multicastAddress, int multicastPort, String multicastInterface) throws IOException {
         this.tasks = tasks;
-        this.multicastAdress = multicastAdress;
-        this.multicastPort = multicastPort;
-        this.multicastInterface = multicastInterface;
+        this.groupAddress = new InetSocketAddress(multicastAddress, multicastPort);
+        this.inetAddress = InetAddress.getByName(multicastAddress);
+        this.networkInterface = NetworkInterface.getByName(multicastInterface);
+        this.socket = new MulticastSocket(multicastPort);
+        this.socket.setNetworkInterface(this.networkInterface);
+        this.socket.joinGroup(groupAddress, this.networkInterface);
+        this.messageIn = new DatagramPacket(buffer, buffer.length);
+        this.analyzer = Analyzer.getInstance();
     }
 
     @Override
     public void run() {
-        System.out.println("MulticastHandler is now listening...");
+        System.out.println("MulticastHandler is now listening...");// Vous pouvez enlever ce print si vous voulez
         while (true) {
             try {
-                InetAddress mcastaddr = InetAddress.getByName(multicastAdress);
-                NetworkInterface netIf = NetworkInterface.getByName(multicastInterface);
-                MulticastSocket s = new MulticastSocket(multicastPort);
-                s.setNetworkInterface(netIf);
-                s.joinGroup(new InetSocketAddress(mcastaddr, 0), netIf);
-                byte[] buffer = new byte[100];
-                DatagramPacket messageIn = new DatagramPacket(buffer, buffer.length);
-
-                s.receive(messageIn);
-                System.out.println("MONITOR : Received message from " + messageIn.getAddress() + " : " + messageIn.getPort() + " : " + new String(messageIn.getData(), 0, messageIn.getLength(), StandardCharsets.UTF_8).trim());
-                String receivedMessage = new String(messageIn.getData(), 0, messageIn.getLength(), StandardCharsets.UTF_8).trim();
-                createAndAddTask(receivedMessage, mcastaddr);
+                this.socket.receive(this.messageIn);
+                System.out.println("MONITOR : Received message from " + this.messageIn.getAddress() + " : " + this.messageIn.getPort() + " : " + new String(this.messageIn.getData(), 0, this.messageIn.getLength()));
+                String receivedMessage = new String(this.messageIn.getData(), 0, this.messageIn.getLength());
+                addTask(receivedMessage);
             } catch (IOException e) {
                 System.out.println(e.getMessage());
             }
         }
     }
 
-    private void createAndAddTask(String receivedMessage, InetAddress address) {
-        var optionalRegex = Analyzer.getInstance().getRegex(receivedMessage);
+    private void addTask(String receivedMessage) {
+        Map<String, String> groups = this.analyzer.getGroups(receivedMessage);
+        Optional<Protocol> protocol = Protocol.fromString(groups.get("Protocol").toLowerCase());
+        int port = Integer.parseInt(groups.get("Port"));
+        String type = groups.get("Type");
 
-        if (!optionalRegex.isEmpty()) {
-            var regex = optionalRegex.get();
-            Pattern pattern = Pattern.compile(regex);
-            Matcher matcher = pattern.matcher(receivedMessage);
-
-            String protocolName = matcher.group("Protocol");
-            int port = Integer.parseInt(matcher.group("Port"));
-
-            Protocol protocol = Protocol.fromString(protocolName);
-            if (protocol != null) {
-                UtilsInfo utilsInfo = new UtilsInfo(protocol, address, port);
-                Task task;
-                if (protocol == Protocol.SNMP || protocol == Protocol.HTTPS) {
-                    task = new ProbeTask(utilsInfo);
-                } else {
-                    task = new DataTask(utilsInfo);
-                }
-
-                tasks.add(task);
-            } else {
-                System.out.println("Invalid protocol: " + protocolName);
-            }
-        } else {
-            System.out.println("No regex found for message: " + receivedMessage);
-        }
+        protocol.ifPresentOrElse(protocolName -> {
+            UtilsInfo utilsInfo = new UtilsInfo(protocolName, this.inetAddress, port);
+            Task task = type.equals("PROBE") ? new ProbeTask(utilsInfo) : new DataTask(utilsInfo);
+            tasks.add(task);
+            System.out.println("efzfezfez"+tasks.size());
+        }, () -> System.out.println("Invalid protocol: " + protocol));
     }
 }
