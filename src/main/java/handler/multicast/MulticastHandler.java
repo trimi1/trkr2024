@@ -61,7 +61,6 @@ public class MulticastHandler implements Runnable {
             UtilsInfo utilsInfo = new UtilsInfo(protocolName, this.inetAddress, port);
             Task task = type.equals("PROBE") ? new ProbeTask(utilsInfo) : new DataTask(utilsInfo);
             tasks.add(task);
-            System.out.println("efzfezfez"+tasks.size());
         }, () -> System.out.println("Invalid protocol: " + protocol));
     }
 }
