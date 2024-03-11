@@ -68,6 +68,14 @@ public class ConfigReader {
                         .collect(Collectors.toList())
         );
     }
+    public Optional<List<String>> getServicesId(String filePath, String protocol) {
+        return this.getNode(filePath, "probes").map(probesNode ->
+                StreamSupport.stream(Spliterators.spliteratorUnknownSize(probesNode.fields(), Spliterator.ORDERED), false)
+                        .filter(field -> field.getKey().contains(protocol))
+                        .map(Map.Entry::getKey)
+                        .collect(Collectors.toList())
+        );
+    }
 
     public Optional<String> getDelayForProtocol(String filePath, String protocol) {
         return this.getNode(filePath, "protocolsDelay").flatMap(protocolsDelayNode ->
