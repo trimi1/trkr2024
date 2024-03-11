@@ -5,10 +5,13 @@ import be.helmo.reseau.analyzer.Analyzer;
 import be.helmo.reseau.builder.Builder;
 import config.ConfigReader;
 import domain.Service;
+import domain.ServicesStates;
+import domain.State;
 
 import java.io.*;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -21,17 +24,14 @@ public class UnicastHandler {
     private ServerSocket serverSocket;
     private final Analyzer analyzer;
     private final String configFilePath = "src/main/resources/config.json";
-    private final String statesFilePath = "src/main/resources/states.json";
     private final ConfigReader configReader;
-    private ConcurrentHashMap servicesStates;
 
-    public UnicastHandler(int port, ConcurrentHashMap servicesStates) throws IOException {
+    public UnicastHandler(int port) throws IOException {
 
         analyzer = Analyzer.getInstance();
         serverSocket = new ServerSocket(port);
         serverSocket.setReuseAddress(true);
         configReader = ConfigReader.getInstance();
-        this.servicesStates = servicesStates;
     }
 
     public void startListening() {
@@ -71,25 +71,27 @@ public class UnicastHandler {
     }
 
     private void analyzeAndRespond(String message, PrintWriter toClient) {
-        int result = analyzer.analyze(message);
+        Optional<String> result = analyzer.getRegex(message);
 
-        switch (result) {
-            case 0:
-                //Réception d'un message d'ajout d'un service
-                handleNewMon(message);
-                break;
-            case 2:
-                //Réception d'un message pour lister les services actuellements monitorés
-                handleListMon(message, toClient);
-                break;
-            case 4:
-                //Réception d'un message pour demander l'état d'un service
-                handleRequest(message, toClient);
-                break;
-        }
+//        switch (result) {
+//            case 0:
+//                //Réception d'un message d'ajout d'un service
+//                handleNewMon(message);
+//                break;
+//            case 2:
+//                //Réception d'un message pour lister les services actuellements monitorés
+//                handleListMon(message);
+//                break;
+//            case 4:
+//                //Réception d'un message pour demander l'état d'un service
+//                handleRequest(message);
+//                break;
+//            case null:
+//                break;
+//        }
     }
 
-    private void handleRequest(String message, PrintWriter toClient) {
+    public void handleRequest(String message) {
         if (!message.matches(Analyzer.REQUEST_REGEX)) {
             return;
         }
@@ -99,13 +101,17 @@ public class UnicastHandler {
         if (matcher.find()) {
             String id = matcher.group("Id");
 
-            Optional<String> state = configReader.getValueForKey(statesFilePath, id);
             Optional<String> aurl = configReader.getValueForKey(configFilePath, id);
-
-            if (aurl.isPresent() && state.isPresent()) {
+            System.out.println("id " + id);
+            if (aurl.isPresent()) {
                 String url = extractUrlFromAurl(aurl.get());
-                toClient.write(Builder.buildRespond(id, url, state.get()));
-                toClient.flush();
+
+                if (ServicesStates.servicesStates.containsKey(id)) {
+                    State state = ServicesStates.servicesStates.get(id);
+//                    System.out.println(Builder.buildRespond(id, url, state.getLabel()));
+//                    toClient.write(Builder.buildRespond(id, url, state.getLabel()));
+//                    toClient.flush();
+                }
             }
         }
     }
@@ -116,14 +122,16 @@ public class UnicastHandler {
         return matcher.find() ? matcher.group("Url") : "";
     }
 
-    private void handleListMon(String message, PrintWriter toClient) {
+    public void handleListMon(String message) {
         if (!message.matches(Analyzer.LISTMON_REGEX)) {
             return;
         }
-        Optional<List<Service>> services = configReader.getServices(statesFilePath);
+        List<String> services = new ArrayList<>(ServicesStates.servicesStates.keySet());
+
         String servicesMessage = Builder.buildMon(services);
-        toClient.write(servicesMessage);
-        toClient.flush();
+//        System.out.println("LISTMON "+servicesMessage);
+//        toClient.write(servicesMessage);
+//        toClient.flush();
     }
 
 
