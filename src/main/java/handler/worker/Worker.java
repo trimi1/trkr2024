@@ -17,7 +17,7 @@ public class Worker implements Runnable {
     public void run() {
         while (true) {
             try {
-                Task task = tasks.take();
+                Task task = this.tasks.take();
                 task.execute();
             } catch (InterruptedException e) {
                 System.out.println(e.getMessage());

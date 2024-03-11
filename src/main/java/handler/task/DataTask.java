@@ -11,6 +11,8 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class DataTask implements Task {
     private final UtilsInfo utilsInfo;
@@ -34,8 +36,17 @@ public class DataTask implements Task {
                     out.flush();
                     try {
                         String response = in.readLine();
-                        this.analyzer.getRegex(response);
-//                        this.analyzer.
+                        this.analyzer.getRegex(response).ifPresent(regex -> {
+                            Pattern pattern = Pattern.compile(regex);
+                            Matcher matcher = pattern.matcher(response);
+
+                            if (matcher.find()) {
+                                String id = matcher.group("Id");
+                                String state = matcher.group("State");
+                                System.out.println("Id : " + id + " State : " + state);
+                            }
+                        });
+
                         System.out.println("Received response: " + response);
                     } catch (IOException e) {
                         System.out.println("Error reading response: " + e.getMessage());

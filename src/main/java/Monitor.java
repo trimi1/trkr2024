@@ -1,4 +1,3 @@
-import client.UnicastHandler;
 import config.ConfigBuilder;
 import config.Configuration;
 import handler.multicast.MulticastHandler;
@@ -21,13 +20,15 @@ public class Monitor {
             System.out.println("La configuration n'est pas correcte.");
             return;
         }
-        var servicesStates = new ConcurrentHashMap();
+//        var servicesStates = new ConcurrentHashMap();
         var configuration = optionalConfiguration.get();
-        var unicastHandler = new UnicastHandler(configuration.clientPort(),servicesStates);
-        unicastHandler.startListening();
+//        var unicastHandler = new UnicastHandler(configuration.clientPort(),servicesStates);
+//        unicastHandler.startListening();
+
         BlockingQueue<Task> tasks = new LinkedBlockingQueue<>();
         var multicastHandler = new MulticastHandler(tasks, configuration.multicastAddress(), configuration.multicastPort(), configuration.multicastInterface());
         new Thread(multicastHandler).start();
+
         var worker = new Worker(tasks);
         new Thread(worker).start();
 
