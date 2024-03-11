@@ -13,6 +13,7 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
@@ -71,25 +72,33 @@ public class UnicastHandler {
     }
 
     private void analyzeAndRespond(String message, PrintWriter toClient) {
-        Optional<String> result = analyzer.getRegex(message);
-
-//        switch (result) {
-//            case 0:
-//                //Réception d'un message d'ajout d'un service
-//                handleNewMon(message);
-//                break;
-//            case 2:
-//                //Réception d'un message pour lister les services actuellements monitorés
-//                handleListMon(message);
-//                break;
-//            case 4:
-//                //Réception d'un message pour demander l'état d'un service
-//                handleRequest(message);
-//                break;
-//            case null:
-//                break;
-//        }
+        Map<String, String> result = analyzer.getGroups(message);
+        if (result.containsKey("Type")) {
+            String typeValue = result.get("Type");
+            switch (typeValue) {
+                case "NEWMON" -> handleNewMon(message);
+                case "LISTMON" -> handleListMon(message);
+                case "REQUEST" -> handleRequest(message);
+            }
+        }
     }
+
+    public void handleNewMon(String message) {
+        System.out.println(message);
+        Map<String, String> groups = analyzer.getGroups(message);
+//        if (groups.isEmpty()) {
+//            return;
+//        }
+//        System.out.println(groups.get("Aurl"));
+//        String aurl = groups.get("Aurl");
+//        System.out.println(aurl);
+//        Map<String, String> aurlGroups = analyzer.getGroups(aurl);
+//        String id = aurlGroups.get("Id");
+//        System.out.println("AURL : " + aurl + "ID" + id);
+//        ConfigWriter.addAurl(configFilePath, id, aurl);
+
+    }
+
 
     public void handleRequest(String message) {
         if (!message.matches(Analyzer.REQUEST_REGEX)) {
@@ -101,18 +110,19 @@ public class UnicastHandler {
         if (matcher.find()) {
             String id = matcher.group("Id");
 
-            Optional<String> aurl = configReader.getValueForKey(configFilePath, id);
-            System.out.println("id " + id);
-            if (aurl.isPresent()) {
-                String url = extractUrlFromAurl(aurl.get());
-
-                if (ServicesStates.servicesStates.containsKey(id)) {
-                    State state = ServicesStates.servicesStates.get(id);
+//        Optional<String> aurl = configReader.getValueForKey(configFilePath, id);
+//        System.out.println("id " + id);
+//        if (aurl.isPresent()) {
+//            String url = extractUrlFromAurl(aurl.get());
+//
+//            if (ServicesStates.servicesStates.containsKey(id)) {
+//                State state = ServicesStates.servicesStates.get(id);
 //                    System.out.println(Builder.buildRespond(id, url, state.getLabel()));
 //                    toClient.write(Builder.buildRespond(id, url, state.getLabel()));
 //                    toClient.flush();
-                }
-            }
+//            }
+//        }
+//    }
         }
     }
 
@@ -129,26 +139,9 @@ public class UnicastHandler {
         List<String> services = new ArrayList<>(ServicesStates.servicesStates.keySet());
 
         String servicesMessage = Builder.buildMon(services);
+
 //        System.out.println("LISTMON "+servicesMessage);
 //        toClient.write(servicesMessage);
 //        toClient.flush();
-    }
-
-
-    private void handleNewMon(String message) {
-        if (!message.matches(Analyzer.NEWMON_REGEX)) {
-            return;
-        }
-        Pattern pattern = Pattern.compile(Analyzer.NEWMON_REGEX);
-        Matcher matcher = pattern.matcher(message);
-        if (matcher.find()) {
-            String aurl = matcher.group("Aurl");
-            Pattern pattern1 = Pattern.compile(Analyzer.AUGMENTED_URL_REGEX);
-            Matcher matcher1 = pattern1.matcher(aurl);
-            if (matcher1.find()) {
-                String id = matcher1.group("Id");
-                ConfigWriter.addAurl(configFilePath, id, aurl);
-            }
-        }
     }
 }

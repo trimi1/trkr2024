@@ -1,7 +1,7 @@
 {
   "multicastAddress": "224.0.0.254",
   "multicastPort": 60202,
-  "multicastInterface": "en9",
+  "multicastInterface": "wireless_32768",
   "clientPort": 12345,
   "tls": false,
   "aesKey": "lWmUyI0UG+3MDttMafeox3f7sGxnzzbBPmvgcdBwF05Y0M9Bf04ifMwuj92Xxj7hO1cuG7j0cHu3Zu9PW0ONDAatit9L83QFgx30fj/zqD0RfeC2nSsVnQNeiMTYMsiloWftNTxx0CrEN+WEPnLh+FauBfhhLcGrdBxgiyN0+liaysIi6foEjG/1n5/C2w2Ox+gsYOWcGn5FvLjkgKgFVN2XMfVQunHJo28H3NnLEb+9GzCxKywYB+FgfESE1JXNbBVL82ZEAnQ22//3VOdwvDPEJ7mM9qlRSgl+lN3PCNGK17fEGgYGaplkRT+iMkf/kKMYMgFPMAxfMAI4O9I0so7oWwdIi5p+xAdX/i9gj6k=",
