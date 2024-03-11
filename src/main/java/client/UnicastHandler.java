@@ -1,10 +1,8 @@
 package client;
 
-
 import be.helmo.reseau.analyzer.Analyzer;
 import be.helmo.reseau.builder.Builder;
 import config.ConfigReader;
-import domain.Service;
 import domain.ServicesStates;
 import domain.State;
 
@@ -14,12 +12,8 @@ import java.net.Socket;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 public class UnicastHandler {
     private ServerSocket serverSocket;
@@ -76,63 +70,39 @@ public class UnicastHandler {
         if (result.containsKey("Type")) {
             String typeValue = result.get("Type");
             switch (typeValue) {
-                case "NEWMON" -> handleNewMon(message);
-                case "LISTMON" -> handleListMon(message);
-                case "REQUEST" -> handleRequest(message);
+                case "NEWMON" -> handleNewMon(message, toClient);
+                case "LISTMON" -> handleListMon(message, toClient);
+                case "REQUEST" -> handleRequest(message, toClient);
             }
         }
     }
 
-    public void handleNewMon(String message) {
-        System.out.println(message);
+
+    public void handleNewMon(String message, PrintWriter toClient) {
         Map<String, String> groups = analyzer.getGroups(message);
-//        if (groups.isEmpty()) {
-//            return;
-//        }
-//        System.out.println(groups.get("Aurl"));
-//        String aurl = groups.get("Aurl");
-//        System.out.println(aurl);
-//        Map<String, String> aurlGroups = analyzer.getGroups(aurl);
-//        String id = aurlGroups.get("Id");
-//        System.out.println("AURL : " + aurl + "ID" + id);
-//        ConfigWriter.addAurl(configFilePath, id, aurl);
-
-    }
-
-
-    public void handleRequest(String message) {
-        if (!message.matches(Analyzer.REQUEST_REGEX)) {
+        if (groups.isEmpty()) {
             return;
         }
 
-        Pattern pattern = Pattern.compile(Analyzer.REQUEST_REGEX);
-        Matcher matcher = pattern.matcher(message);
-        if (matcher.find()) {
-            String id = matcher.group("Id");
+        String aurl = groups.get("Aurl");
+        Map<String, String> aurlGroups = analyzer.getGroups(aurl);
+        String id = aurlGroups.get("Id");
 
-//        Optional<String> aurl = configReader.getValueForKey(configFilePath, id);
-//        System.out.println("id " + id);
-//        if (aurl.isPresent()) {
-//            String url = extractUrlFromAurl(aurl.get());
-//
-//            if (ServicesStates.servicesStates.containsKey(id)) {
-//                State state = ServicesStates.servicesStates.get(id);
-//                    System.out.println(Builder.buildRespond(id, url, state.getLabel()));
-//                    toClient.write(Builder.buildRespond(id, url, state.getLabel()));
-//                    toClient.flush();
-//            }
-//        }
-//    }
+        try {
+            ConfigWriter.addAurl(configFilePath, id, aurl);
+            String successMessage = "Service added successfully";
+            String response = Builder.buildNewMonRespOk(successMessage);
+            toClient.write(response);
+            toClient.flush();
+        } catch (IOException e) {
+            String errorMessage = "Failed to add service";
+            String response = Builder.buildNewMonRespErr(errorMessage);
+            toClient.write(response);
+            toClient.flush();
         }
     }
 
-    private String extractUrlFromAurl(String aurl) {
-        Pattern pattern = Pattern.compile(Analyzer.AUGMENTED_URL_REGEX);
-        Matcher matcher = pattern.matcher(aurl);
-        return matcher.find() ? matcher.group("Url") : "";
-    }
-
-    public void handleListMon(String message) {
+    public void handleListMon(String message, PrintWriter toClient) {
         if (!message.matches(Analyzer.LISTMON_REGEX)) {
             return;
         }
@@ -140,8 +110,25 @@ public class UnicastHandler {
 
         String servicesMessage = Builder.buildMon(services);
 
-//        System.out.println("LISTMON "+servicesMessage);
-//        toClient.write(servicesMessage);
-//        toClient.flush();
+        toClient.write(servicesMessage);
+        toClient.flush();
+    }
+
+
+    public void handleRequest(String message, PrintWriter toClient) {
+        Map<String, String> groups = analyzer.getGroups(message);
+        if (groups.isEmpty()) {
+            return;
+        }
+        String id = groups.get("Id");
+        if (ServicesStates.servicesStates.containsKey(id)) {
+            State state = ServicesStates.servicesStates.get(id);
+            String aurl = configReader.getValueForId(configFilePath, id).get();
+            Map<String, String> aurlGroups = analyzer.getGroups(aurl);
+            String url = aurlGroups.get("Url");
+            toClient.write(Builder.buildRespond(id, url, state.getLabel()));
+            toClient.flush();
+        }
+
     }
 }
