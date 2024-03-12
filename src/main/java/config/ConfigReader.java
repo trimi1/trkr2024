@@ -40,17 +40,23 @@ public class ConfigReader {
         return Optional.empty();
     }
 
-    public Optional<String> getValueForKey(String filePath, String key) {
+    public Optional<String> getValueForId(String filePath, String key) {
         try {
             JsonNode jsonNode = this.readJsonFile(filePath);
-            if (jsonNode.has(key)) {
-                return Optional.of(jsonNode.get(key).asText());
+
+            if (jsonNode.has("probes")) {
+                JsonNode probesNode = jsonNode.get("probes");
+
+                if (probesNode.has(key)) {
+                    return Optional.of(probesNode.get(key).asText());
+                }
             }
         } catch (IOException e) {
             System.out.println(e.getMessage());
         }
         return Optional.empty();
     }
+
 
     public Optional<List<Service>> getServices(String filePath) {
         return this.getNode(filePath, "probes").map(probesNode ->

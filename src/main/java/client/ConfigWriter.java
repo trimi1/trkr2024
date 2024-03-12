@@ -8,14 +8,14 @@ import java.io.File;
 import java.io.IOException;
 
 public class ConfigWriter {
-    public static void addAurl(String filePath, String id, String aurl) {
+    public static void addAurl(String filePath, String id, String aurl) throws IOException {
         ObjectMapper objectMapper = new ObjectMapper();
         try {
             JsonNode jsonNode = objectMapper.readTree(new File(filePath));
             ((ObjectNode) jsonNode.get("probes")).put(id, aurl);
             objectMapper.writeValue(new File(filePath), jsonNode);
         } catch (IOException e) {
-            e.printStackTrace();
+            throw new IOException(e.getMessage());
         }
     }
 }
