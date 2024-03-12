@@ -22,9 +22,9 @@ public class Monitor {
             return;
         }
         var configuration = optionalConfiguration.get();
-        var unicastHandler = new UnicastHandler(configuration.clientPort());
-       unicastHandler.handleNewMon("NEWMON http1!https://www.swilabus.com/!0!1500\r\n");
-        unicastHandler.startListening();
+//        var unicastHandler = new UnicastHandler(configuration.clientPort());
+//       unicastHandler.handleNewMon("NEWMON http1!https://www.swilabus.com/!0!1500/r/n");
+//        unicastHandler.startListening();
         BlockingQueue<Task> tasks = new LinkedBlockingQueue<>();
         var multicastHandler = new MulticastHandler(tasks, configuration.multicastAddress(), configuration.multicastPort(), configuration.multicastInterface());
         new Thread(multicastHandler).start();

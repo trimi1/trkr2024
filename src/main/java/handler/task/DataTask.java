@@ -27,10 +27,10 @@ public class DataTask implements Task {
 
     @Override
     public void execute() {
-        try (Socket unicastSocket = new Socket(utilsInfo.address(), utilsInfo.port());
+        try (Socket unicastSocket = new Socket(this.utilsInfo.address().getHostAddress(), this.utilsInfo.port());
              PrintWriter out = new PrintWriter(unicastSocket.getOutputStream(), true);
              BufferedReader in = new BufferedReader(new InputStreamReader(unicastSocket.getInputStream()))) {
-            configReader.getServicesId("src/main/resources/config.json", utilsInfo.protocol().getLabel().substring(0, 4).toLowerCase()).ifPresent(serviceIds -> {
+            this.configReader.getServicesId("src/main/resources/config.json", this.utilsInfo.protocol().getLabel().substring(0, 4).toLowerCase()).ifPresent(serviceIds -> {
                 for (String serviceId : serviceIds) {
                     out.write(Builder.buildStatusOf(serviceId));
                     out.flush();

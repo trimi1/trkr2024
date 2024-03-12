@@ -33,22 +33,24 @@ public class MulticastHandler implements Runnable {
 
     @Override
     public void run() {
-        while (!Thread.interrupted()) {
-            try {
-                byte[] buffer = new byte[500];
-                DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
-                this.socket.receive(packet);
-                this.addTask(new String(packet.getData(), 0, packet.getLength()), packet.getAddress());
-            } catch (IOException e) {
-                System.out.println(e.getMessage());
-            } finally {
-                if (this.socket != null) {
-                    try {
-                        this.socket.leaveGroup(this.groupAddress, this.networkInterface);
-                        this.socket.close();
-                    } catch (IOException e) {
-                        System.out.println(e.getMessage());
-                    }
+        try {
+            while (!Thread.interrupted()) {
+                try {
+                    byte[] buffer = new byte[500];
+                    DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
+                    this.socket.receive(packet);
+                    this.addTask(new String(packet.getData(), 0, packet.getLength()), packet.getAddress());
+                } catch (IOException e) {
+                    System.out.println("Ex :" + e.getMessage());
+                }
+            }
+        } finally {
+            if (this.socket != null) {
+                try {
+                    this.socket.leaveGroup(this.groupAddress, this.networkInterface);
+                    this.socket.close();
+                } catch (IOException e) {
+                    System.out.println("Finally : " + e.getMessage());
                 }
             }
         }
@@ -60,7 +62,6 @@ public class MulticastHandler implements Runnable {
         }
 
         Map<String, String> groups = this.analyzer.getGroups(receivedMessage);
-
         Optional<Protocol> optionalProtocol = Protocol.fromString(groups.get("Protocol"));
         if (optionalProtocol.isEmpty()) {
             return;
@@ -72,6 +73,7 @@ public class MulticastHandler implements Runnable {
 
         UtilsInfo utilsInfo = new UtilsInfo(protocol, sourceAddress, port);
         Task task = type.equalsIgnoreCase("PROBE") ? new ProbeTask(utilsInfo) : new DataTask(utilsInfo);
+        System.out.println(task);
         this.tasks.add(task);
     }
 }

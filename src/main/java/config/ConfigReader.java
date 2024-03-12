@@ -77,12 +77,13 @@ public class ConfigReader {
         );
     }
 
-    public Optional<String> getDelayForProtocol(String filePath, String protocol) {
+    public Optional<Integer> getDelayForProtocol(String filePath, String protocol) {
         return this.getNode(filePath, "protocolsDelay").flatMap(protocolsDelayNode ->
                 StreamSupport.stream(Spliterators.spliteratorUnknownSize(protocolsDelayNode.fields(), Spliterator.ORDERED), false)
                         .filter(field -> field.getKey().contains(protocol))
                         .map(Map.Entry::getValue)
                         .map(JsonNode::asText)
+                        .map(Integer::parseInt)
                         .findFirst()
         );
     }

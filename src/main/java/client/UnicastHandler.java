@@ -79,6 +79,7 @@ public class UnicastHandler {
                 case "NEWMON" -> handleNewMon(message);
                 case "LISTMON" -> handleListMon(message);
                 case "REQUEST" -> handleRequest(message);
+                case "PROBE" -> handleNewMon(message);
             }
         }
     }
