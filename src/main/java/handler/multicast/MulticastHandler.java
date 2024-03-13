@@ -73,7 +73,6 @@ public class MulticastHandler implements Runnable {
 
         UtilsInfo utilsInfo = new UtilsInfo(protocol, sourceAddress, port);
         Task task = type.equalsIgnoreCase("PROBE") ? new ProbeTask(utilsInfo) : new DataTask(utilsInfo);
-        System.out.println(task);
         this.tasks.add(task);
     }
 }
