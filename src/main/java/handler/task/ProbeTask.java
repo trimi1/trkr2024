@@ -23,9 +23,7 @@ public class ProbeTask implements Task {
     }
 
     @Override
-    public void execute(Lock lock) {
-        lock.lock();
-        System.out.println("ProbeTask locked");
+    public void execute() {
         try {
             String configPath = "src/main/resources/config.json";
             String protocol = this.utilsInfo.protocol().getLabel().substring(0, 4).toLowerCase();
@@ -48,9 +46,8 @@ public class ProbeTask implements Task {
             } catch (IOException e) {
                 System.out.println("Error connecting to source address: " + e.getMessage());
             }
-        } finally {
-            lock.unlock();
-            System.out.println("ProbeTask unlocked");
+        } catch (Exception e) {
+            throw new RuntimeException(e);
         }
     }
 }

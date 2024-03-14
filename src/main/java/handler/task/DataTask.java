@@ -13,6 +13,9 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.regex.Matcher;
@@ -30,13 +33,11 @@ public class DataTask implements Task {
     }
 
     @Override
-    public void execute(Lock lock) {
-        lock.lock();
-        System.out.println("DataTask locked");
+    public void execute() {
         try {
             try (Socket unicastSocket = new Socket(this.utilsInfo.address().getHostAddress(), this.utilsInfo.port());
                  PrintWriter out = new PrintWriter(unicastSocket.getOutputStream(), true);
-                 BufferedReader in = new BufferedReader(new InputStreamReader(unicastSocket.getInputStream()))) {
+                 BufferedReader in = new BufferedReader(new InputStreamReader(unicastSocket.getInputStream(), StandardCharsets.UTF_8))) {
                 this.configReader.getServicesId("src/main/resources/config.json", this.utilsInfo.protocol().getLabel().substring(0, 4).toLowerCase()).ifPresent(serviceIds -> {
                     for (String serviceId : serviceIds) {
                         out.write(Builder.buildStatusOf(serviceId));
@@ -44,19 +45,15 @@ public class DataTask implements Task {
 
                         try {
                             String response = in.readLine();
-                            this.analyzer.getRegex(response).ifPresent(regex -> {
-                                Pattern pattern = Pattern.compile(regex);
-                                Matcher matcher = pattern.matcher(response);
+                            response = response.replace("\r", "").replace("\n", "");
+                            Map<String, String> groups = this.analyzer.getGroups(response);
+                            String id = groups.get("Id");
+                            String state = groups.get("State");
 
-                                if (matcher.find()) {
-                                    String id = matcher.group("Id");
-                                    String state = matcher.group("State");
-                                    ServicesStates.servicesStates.put(id, State.fromString(state).orElse(State.UNKNOWN));
-                                    System.out.println("Id : " + id + " State : " + state);
-                                }
-                            });
+//                            ServicesStates.servicesStates.put(id, State.fromString(state).orElse(State.UNKNOWN));
 
-                            System.out.println("Received response: " + response);
+                            System.out.println("Id : " + id + " State : " + state);
+
                         } catch (IOException e) {
                             System.out.println("Error reading response: " + e.getMessage());
                         }
@@ -65,18 +62,15 @@ public class DataTask implements Task {
                     out.close();
                     try {
                         unicastSocket.close();
-                        unicastSocket.isClosed();
                     } catch (IOException e) {
                         System.out.println("Error closing socket: " + e.getMessage());
                     }
                 });
             } catch (IOException e) {
-                e.printStackTrace();
                 System.out.println("Error connecting to source address: " + e.getMessage());
             }
-        } finally {
-            lock.unlock();
-            System.out.println("DataTask unlocked");
+        } catch (Exception e) {
+            throw new RuntimeException(e);
         }
     }
 }
