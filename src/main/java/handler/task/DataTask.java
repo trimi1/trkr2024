@@ -44,13 +44,11 @@ public class DataTask implements Task {
                         out.flush();
 
                         try {
-                            String response = in.readLine();
-                            response = response.replace("\r", "").replace("\n", "");
+                            String response = this.readLine(in);
                             Map<String, String> groups = this.analyzer.getGroups(response);
                             String id = groups.get("Id");
                             String state = groups.get("State");
-
-//                            ServicesStates.servicesStates.put(id, State.fromString(state).orElse(State.UNKNOWN));
+                            ServicesStates.servicesStates.put(id, State.fromString(state).orElse(State.UNKNOWN));
 
                             System.out.println("Id : " + id + " State : " + state);
 
@@ -72,5 +70,19 @@ public class DataTask implements Task {
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
+    }
+
+    private String readLine(BufferedReader reader) throws IOException {
+        String line = reader.readLine();
+        if (line == null) {
+            return null;
+        }
+
+        String BOM = "\uFEFF";
+        if (line.startsWith(BOM)) {
+            return line.substring(BOM.length());
+        }
+
+        return line;
     }
 }
