@@ -3,6 +3,7 @@ package client;
 import be.helmo.reseau.analyzer.Analyzer;
 import be.helmo.reseau.builder.Builder;
 import config.ConfigReader;
+import config.ConfigWriter;
 import domain.ServicesStates;
 import domain.State;
 
@@ -16,7 +17,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class UnicastHandler {
-    private ServerSocket serverSocket;
+    private final ServerSocket serverSocket;
     private final Analyzer analyzer;
     private final String configFilePath = "src/main/resources/config.json";
     private final ConfigReader configReader;
