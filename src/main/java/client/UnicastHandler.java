@@ -3,6 +3,7 @@ package client;
 import be.helmo.reseau.analyzer.Analyzer;
 import be.helmo.reseau.builder.Builder;
 import config.ConfigReader;
+import config.ConfigWriter;
 import domain.ServicesStates;
 import domain.State;
 
@@ -10,6 +11,7 @@ import javax.net.ssl.*;
 import java.io.*;
 import java.net.ServerSocket;
 import java.net.Socket;
+<<<<<<< HEAD
 import java.security.KeyStore;
 import java.security.KeyStoreException;
 import java.security.NoSuchAlgorithmException;
@@ -17,34 +19,37 @@ import java.security.UnrecoverableKeyException;
 import java.security.cert.CertificateException;
 import java.util.ArrayList;
 import java.util.List;
+=======
+>>>>>>> 80e62886eb79ef064998ea73d4fe142d65944b55
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class UnicastHandler {
-    private ServerSocket serverSocket;
+    private final ServerSocket serverSocket;
     private final Analyzer analyzer;
     private final String configFilePath = "src/main/resources/config.json";
     private final ConfigReader configReader;
+    private final ExecutorService executorService;
+
 
     public UnicastHandler(int port) throws IOException {
-
-        analyzer = Analyzer.getInstance();
-        serverSocket = new ServerSocket(port);
-        serverSocket.setReuseAddress(true);
-        configReader = ConfigReader.getInstance();
+        this.analyzer = Analyzer.getInstance();
+        this.serverSocket = new ServerSocket(port);
+        this.serverSocket.setReuseAddress(true);
+        this.configReader = ConfigReader.getInstance();
+        this.executorService = Executors.newCachedThreadPool();
     }
 
     public void startListening() {
-        ExecutorService executorService = Executors.newSingleThreadExecutor();
-        executorService.submit(this::listenForUnicastMessages);
+        this.executorService.execute(this::listenForUnicastMessages);
     }
 
     private void listenForUnicastMessages() {
-        while (true) {
+        while (Thread.currentThread().isAlive()) {
             try {
-                Socket client = serverSocket.accept();
-                handleClient(client);
+                Socket client = this.serverSocket.accept();
+                this.executorService.execute(() -> handleClient(client));
             } catch (IOException e) {
                 System.out.println("Error accepting client connection: " + e.getMessage());
             }
@@ -54,10 +59,9 @@ public class UnicastHandler {
     private void handleClient(Socket client) {
         try (BufferedReader fromClient = new BufferedReader(new InputStreamReader(client.getInputStream()));
              PrintWriter toClient = new PrintWriter(new OutputStreamWriter(client.getOutputStream()), true)) {
-            String message = fromClient.readLine();
+            String message = this.readLine(fromClient);
             if (message != null) {
-                System.out.println(message);
-                analyzeAndRespond(message, toClient);
+                this.analyzeAndRespond(message, toClient);
             }
         } catch (IOException e) {
             System.out.println("Error handling client: " + e.getMessage());
@@ -71,10 +75,9 @@ public class UnicastHandler {
     }
 
     private void analyzeAndRespond(String message, PrintWriter toClient) {
-        Map<String, String> result = analyzer.getGroups(message);
+        Map<String, String> result = this.analyzer.getGroups(message);
         if (result.containsKey("Type")) {
-            String typeValue = result.get("Type");
-            switch (typeValue) {
+            switch (result.get("Type")) {
                 case "NEWMON" -> handleNewMon(message, toClient);
                 case "LISTMON" -> handleListMon(message, toClient);
                 case "REQUEST" -> handleRequest(message, toClient);
@@ -83,44 +86,36 @@ public class UnicastHandler {
     }
 
 
-    public void handleNewMon(String message, PrintWriter toClient) {
-        Map<String, String> groups = analyzer.getGroups(message);
+    private void handleNewMon(String message, PrintWriter toClient) {
+        Map<String, String> groups = this.analyzer.getGroups(message);
         if (groups.isEmpty()) {
             return;
         }
 
         String aurl = groups.get("Aurl");
-        Map<String, String> aurlGroups = analyzer.getGroups(aurl);
-        String id = aurlGroups.get("Id");
+        Map<String, String> aurlGroups = this.analyzer.getGroups(aurl);
 
         try {
-            ConfigWriter.addAurl(configFilePath, id, aurl);
-            String successMessage = "Service added successfully";
-            String response = Builder.buildNewMonRespOk(successMessage);
-            toClient.write(response);
+            ConfigWriter.addAurl(this.configFilePath, aurlGroups.get("Id"), aurl);
+            toClient.write(Builder.buildNewMonRespOk("Service added successfully"));
             toClient.flush();
         } catch (IOException e) {
-            String errorMessage = "Failed to add service";
-            String response = Builder.buildNewMonRespErr(errorMessage);
-            toClient.write(response);
+            toClient.write(Builder.buildNewMonRespErr("Failed to add service"));
             toClient.flush();
         }
     }
 
-    public void handleListMon(String message, PrintWriter toClient) {
+    private void handleListMon(String message, PrintWriter toClient) {
         if (!message.matches(Analyzer.LISTMON_REGEX)) {
             return;
         }
-        List<String> services = new ArrayList<>(ServicesStates.servicesStates.keySet());
 
-        String servicesMessage = Builder.buildMon(services);
-
-        toClient.write(servicesMessage);
+        toClient.write(Builder.buildMon(ServicesStates.servicesStates.keySet().stream().toList()));
         toClient.flush();
     }
 
 
-    public void handleRequest(String message, PrintWriter toClient) {
+    private void handleRequest(String message, PrintWriter toClient) {
         Map<String, String> groups = analyzer.getGroups(message);
         if (groups.isEmpty()) {
             return;
@@ -128,29 +123,24 @@ public class UnicastHandler {
         String id = groups.get("Id");
         if (ServicesStates.servicesStates.containsKey(id)) {
             State state = ServicesStates.servicesStates.get(id);
-            String aurl = configReader.getValueForId(configFilePath, id).get();
-            Map<String, String> aurlGroups = analyzer.getGroups(aurl);
-            String url = aurlGroups.get("Url");
-            toClient.write(Builder.buildRespond(id, url, state.getLabel()));
-            toClient.flush();
+            this.configReader.getValueForId(this.configFilePath, id).ifPresent(aurl -> {
+                Map<String, String> aurlGroups = this.analyzer.getGroups(aurl);
+                toClient.write(Builder.buildRespond(id, aurlGroups.get("Url"), state.getLabel()));
+                toClient.flush();
+            });
         }
     }
-    private String decryptMessage(String message) throws KeyStoreException, NoSuchAlgorithmException, IOException, UnrecoverableKeyException, CertificateException {
-        KeyStore ks = KeyStore.getInstance("JKS");
-        ks.load(new FileInputStream("keystoreFile"), "keystorePassword".toCharArray());
 
-        KeyManagerFactory kmf = KeyManagerFactory.getInstance("X509");
-        kmf.init(ks, "keystorePassword".toCharArray());
+    private String readLine(BufferedReader reader) throws IOException {
+        String line = reader.readLine();
+        if (line == null) {
+            return null;
+        }
+        String BOM = "\uFEFF";
+        if (line.startsWith(BOM)) {
+            return line.substring(BOM.length());
+        }
 
-        TrustManagerFactory tmf = TrustManagerFactory.getInstance("X509");
-        tmf.init(ks);
-
-        SSLContext sc = SSLContext.getInstance("TLS");
-        TrustManager[] trustManagers = tmf.getTrustManagers();
-        sc.init(kmf.getKeyManagers(), trustManagers, null);
-
-        SSLServerSocketFactory ssf = sc.getServerSocketFactory();
-        SSLServerSocket s = (SSLServerSocket) ssf.createServerSocket(serverport);
-        SSLSocket c = (SSLSocket) s.accept();
+        return line;
     }
 }
