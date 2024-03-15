@@ -6,9 +6,15 @@ import config.ConfigReader;
 import domain.ServicesStates;
 import domain.State;
 
+import javax.net.ssl.*;
 import java.io.*;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.security.KeyStore;
+import java.security.KeyStoreException;
+import java.security.NoSuchAlgorithmException;
+import java.security.UnrecoverableKeyException;
+import java.security.cert.CertificateException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -48,7 +54,6 @@ public class UnicastHandler {
     private void handleClient(Socket client) {
         try (BufferedReader fromClient = new BufferedReader(new InputStreamReader(client.getInputStream()));
              PrintWriter toClient = new PrintWriter(new OutputStreamWriter(client.getOutputStream()), true)) {
-
             String message = fromClient.readLine();
             if (message != null) {
                 System.out.println(message);
@@ -129,6 +134,23 @@ public class UnicastHandler {
             toClient.write(Builder.buildRespond(id, url, state.getLabel()));
             toClient.flush();
         }
+    }
+    private String decryptMessage(String message) throws KeyStoreException, NoSuchAlgorithmException, IOException, UnrecoverableKeyException, CertificateException {
+        KeyStore ks = KeyStore.getInstance("JKS");
+        ks.load(new FileInputStream("keystoreFile"), "keystorePassword".toCharArray());
 
+        KeyManagerFactory kmf = KeyManagerFactory.getInstance("X509");
+        kmf.init(ks, "keystorePassword".toCharArray());
+
+        TrustManagerFactory tmf = TrustManagerFactory.getInstance("X509");
+        tmf.init(ks);
+
+        SSLContext sc = SSLContext.getInstance("TLS");
+        TrustManager[] trustManagers = tmf.getTrustManagers();
+        sc.init(kmf.getKeyManagers(), trustManagers, null);
+
+        SSLServerSocketFactory ssf = sc.getServerSocketFactory();
+        SSLServerSocket s = (SSLServerSocket) ssf.createServerSocket(serverport);
+        SSLSocket c = (SSLSocket) s.accept();
     }
 }
