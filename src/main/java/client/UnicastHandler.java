@@ -3,6 +3,7 @@ package client;
 import be.helmo.reseau.analyzer.Analyzer;
 import be.helmo.reseau.builder.Builder;
 import config.ConfigReader;
+import config.ConfigWriter;
 import domain.ServicesStates;
 import domain.State;
 
@@ -20,25 +21,26 @@ public class UnicastHandler {
     private final Analyzer analyzer;
     private final String configFilePath = "src/main/resources/config.json";
     private final ConfigReader configReader;
+    private final ExecutorService executorService;
+
 
     public UnicastHandler(int port) throws IOException {
-
         analyzer = Analyzer.getInstance();
         serverSocket = new ServerSocket(port);
         serverSocket.setReuseAddress(true);
         configReader = ConfigReader.getInstance();
+        this.executorService = Executors.newCachedThreadPool();
     }
 
     public void startListening() {
-        ExecutorService executorService = Executors.newSingleThreadExecutor();
-        executorService.submit(this::listenForUnicastMessages);
+        executorService.execute(this::listenForUnicastMessages);
     }
 
     private void listenForUnicastMessages() {
         while (true) {
             try {
                 Socket client = serverSocket.accept();
-                handleClient(client);
+                executorService.execute(() -> handleClient(client));
             } catch (IOException e) {
                 System.out.println("Error accepting client connection: " + e.getMessage());
             }
@@ -48,10 +50,8 @@ public class UnicastHandler {
     private void handleClient(Socket client) {
         try (BufferedReader fromClient = new BufferedReader(new InputStreamReader(client.getInputStream()));
              PrintWriter toClient = new PrintWriter(new OutputStreamWriter(client.getOutputStream()), true)) {
-
-            String message = fromClient.readLine();
+             String message = fromClient.readLine();
             if (message != null) {
-                System.out.println(message);
                 analyzeAndRespond(message, toClient);
             }
         } catch (IOException e) {
@@ -68,8 +68,7 @@ public class UnicastHandler {
     private void analyzeAndRespond(String message, PrintWriter toClient) {
         Map<String, String> result = analyzer.getGroups(message);
         if (result.containsKey("Type")) {
-            String typeValue = result.get("Type");
-            switch (typeValue) {
+            switch (result.get("Type")) {
                 case "NEWMON" -> handleNewMon(message, toClient);
                 case "LISTMON" -> handleListMon(message, toClient);
                 case "REQUEST" -> handleRequest(message, toClient);
@@ -107,9 +106,7 @@ public class UnicastHandler {
             return;
         }
         List<String> services = new ArrayList<>(ServicesStates.servicesStates.keySet());
-
         String servicesMessage = Builder.buildMon(services);
-
         toClient.write(servicesMessage);
         toClient.flush();
     }
