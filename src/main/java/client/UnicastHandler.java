@@ -7,20 +7,9 @@ import config.ConfigWriter;
 import domain.ServicesStates;
 import domain.State;
 
-import javax.net.ssl.*;
 import java.io.*;
 import java.net.ServerSocket;
 import java.net.Socket;
-<<<<<<< HEAD
-import java.security.KeyStore;
-import java.security.KeyStoreException;
-import java.security.NoSuchAlgorithmException;
-import java.security.UnrecoverableKeyException;
-import java.security.cert.CertificateException;
-import java.util.ArrayList;
-import java.util.List;
-=======
->>>>>>> 80e62886eb79ef064998ea73d4fe142d65944b55
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;

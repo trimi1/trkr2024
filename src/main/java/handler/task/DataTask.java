@@ -8,10 +8,7 @@ import domain.ServicesStates;
 import domain.State;
 import domain.UtilsInfo;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.PrintWriter;
+import java.io.*;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
@@ -35,7 +32,7 @@ public class DataTask implements Task {
     @Override
     public void execute() {
         try {
-            try (Socket unicastSocket = new Socket(this.utilsInfo.address().getHostAddress(), this.utilsInfo.port());
+            try(Socket unicastSocket = new Socket(this.utilsInfo.address().getHostAddress(), this.utilsInfo.port());
                  PrintWriter out = new PrintWriter(unicastSocket.getOutputStream(), true);
                  BufferedReader in = new BufferedReader(new InputStreamReader(unicastSocket.getInputStream(), StandardCharsets.UTF_8))) {
                 this.configReader.getServicesId("src/main/resources/config.json", this.utilsInfo.protocol().getLabel().substring(0, 4).toLowerCase()).ifPresent(serviceIds -> {
