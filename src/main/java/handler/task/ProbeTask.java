@@ -1,13 +1,20 @@
 package handler.task;
 
+import Secutity.AES;
+import Secutity.IAES;
 import be.helmo.reseau.builder.Builder;
 import config.ConfigReader;
 import domain.Service;
 import domain.UtilsInfo;
 
+import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.io.PrintWriter;
 import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.Optional;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
@@ -29,14 +36,27 @@ public class ProbeTask implements Task {
             String protocol = this.utilsInfo.protocol().getLabel().substring(0, 4).toLowerCase();
 
             try (Socket unicastSocket = new Socket(this.utilsInfo.address().getHostAddress(), this.utilsInfo.port());
-                 PrintWriter out = new PrintWriter(unicastSocket.getOutputStream(), true)) {
+                 OutputStream out = unicastSocket.getOutputStream()) {
+                System.out.println("ProbeMessage received");
+                System.out.println("Sending setup message to " + this.utilsInfo.address().getHostAddress() + ":" + this.utilsInfo.port());
                 this.configReader.getServicesForProtocol(configPath, protocol).ifPresent(services -> {
-                    out.write(Builder.buildSetup(this.configReader.getDelayForProtocol(configPath, protocol).get(), services.stream()
-                            .map(Service::aurl)
-                            .collect(Collectors.toList())));
-                    out.flush();
-
-                    out.close();
+                    try {
+                        out.write(encryptMessage(Builder.buildSetup(this.configReader.getDelayForProtocol(configPath, protocol).get(), services.stream()
+                                .map(Service::aurl)
+                                .collect(Collectors.toList())), configPath));
+                    } catch (Exception e) {
+                        throw new RuntimeException(e);
+                    }
+                    try {
+                        out.flush();
+                    } catch (IOException e) {
+                        throw new RuntimeException(e);
+                    }
+                    try {
+                        out.close();
+                    } catch (IOException e) {
+                        throw new RuntimeException(e);
+                    }
                     try {
                         unicastSocket.close();
                     } catch (IOException e) {
@@ -49,5 +69,12 @@ public class ProbeTask implements Task {
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
+    }
+    private byte[] encryptMessage(String messageSecret, String pithFale) throws Exception {
+        IAES aes = new AES();
+        byte[] key = Base64.getDecoder().decode(this.configReader.getAESKey(pithFale).get());
+        SecretKey secretKey = new SecretKeySpec(key, "AES");
+        byte[] associatedData = "ProtocolVersion1".getBytes(StandardCharsets.UTF_8);
+        return aes.encrypt(messageSecret, secretKey, associatedData);
     }
 }
