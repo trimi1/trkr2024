@@ -21,48 +21,35 @@ public class AES {
         this.key = new SecretKeySpec(keyBytes, "AES");
     }
 
-    public byte[] encrypt(String message) throws Exception {
-        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.ENCRYPT_MODE, this.key);
-        return cipher.doFinal(message.getBytes());
+    public byte[] encrypt(String plaintext) throws Exception {
+
+        byte[] iv = new byte[GCM_IV_LENGTH];
+        this.secureRandom.nextBytes(iv);
+        final Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        GCMParameterSpec parameterSpec = new GCMParameterSpec(128, iv);
+        cipher.init(Cipher.ENCRYPT_MODE, this.key, parameterSpec);
+
+        byte[] associatedData = "ProtocolVersion1".getBytes(StandardCharsets.UTF_8);
+        cipher.updateAAD(associatedData);
+
+        byte[] cipherText = cipher.doFinal(plaintext.getBytes(StandardCharsets.UTF_8));
+
+        ByteBuffer byteBuffer = ByteBuffer.allocate(iv.length + cipherText.length);
+        byteBuffer.put(iv);
+        byteBuffer.put(cipherText);
+        return byteBuffer.array();
     }
 
-    public String decrypt(byte[] encryptedBytes) throws Exception {
-        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.DECRYPT_MODE, this.key);
-        byte[] decryptedBytes = cipher.doFinal(encryptedBytes);
-        return new String(decryptedBytes);
-    }
+    public String decrypt(byte[] cipherMessage) throws Exception {
+        final Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        AlgorithmParameterSpec gcmIv = new GCMParameterSpec(128, cipherMessage, 0, GCM_IV_LENGTH);
+        cipher.init(Cipher.DECRYPT_MODE, this.key, gcmIv);
 
-//    public byte[] encrypt(String plaintext) throws Exception {
-//
-//        byte[] iv = new byte[GCM_IV_LENGTH];
-//        this.secureRandom.nextBytes(iv);
-//        final Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-//        GCMParameterSpec parameterSpec = new GCMParameterSpec(128, iv);
-//        cipher.init(Cipher.ENCRYPT_MODE, this.key, parameterSpec);
-//
-//        byte[] associatedData = "ProtocolVersion1".getBytes(StandardCharsets.UTF_8);
-//        cipher.updateAAD(associatedData);
-//
-//        byte[] cipherText = cipher.doFinal(plaintext.getBytes(StandardCharsets.UTF_8));
-//
-//        ByteBuffer byteBuffer = ByteBuffer.allocate(iv.length + cipherText.length);
-//        byteBuffer.put(iv);
-//        byteBuffer.put(cipherText);
-//        return byteBuffer.array();
-//    }
-//
-//    public String decrypt(byte[] cipherMessage) throws Exception {
-//        final Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-//        AlgorithmParameterSpec gcmIv = new GCMParameterSpec(128, cipherMessage, 0, GCM_IV_LENGTH);
-//        cipher.init(Cipher.DECRYPT_MODE, this.key, gcmIv);
-//
-//        byte[] associatedData = "ProtocolVersion1".getBytes(StandardCharsets.UTF_8);
-//        cipher.updateAAD(associatedData);
-//
-//        byte[] plainText = cipher.doFinal(cipherMessage, GCM_IV_LENGTH, cipherMessage.length - GCM_IV_LENGTH);
-//
-//        return new String(plainText, StandardCharsets.UTF_8);
-//    }
+        byte[] associatedData = "ProtocolVersion1".getBytes(StandardCharsets.UTF_8);
+        cipher.updateAAD(associatedData);
+
+        byte[] plainText = cipher.doFinal(cipherMessage, GCM_IV_LENGTH, cipherMessage.length - GCM_IV_LENGTH);
+
+        return new String(plainText, StandardCharsets.UTF_8);
+    }
 }
