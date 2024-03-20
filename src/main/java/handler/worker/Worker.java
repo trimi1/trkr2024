@@ -17,7 +17,7 @@ public class Worker implements Runnable {
 
     @Override
     public void run() {
-        while (true) {
+        while (Thread.currentThread().isAlive()) {
             try {
                 Task task = this.tasks.take();
                 task.execute();
