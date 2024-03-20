@@ -102,6 +102,7 @@ public class UnicastHandler {
     }
 
     public void handleListMon(String message, PrintWriter toClient) {
+        System.out.println("Handling listmon");
         if (!message.matches(Analyzer.LISTMON_REGEX)) {
             return;
         }
@@ -109,6 +110,7 @@ public class UnicastHandler {
         String servicesMessage = Builder.buildMon(services);
         toClient.write(servicesMessage);
         toClient.flush();
+        System.out.println("Listmon response sent");
     }
 
 
