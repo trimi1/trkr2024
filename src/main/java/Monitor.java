@@ -24,6 +24,7 @@ public class Monitor {
             System.out.println("La configuration n'est pas correcte.");
             return;
         }
+        System.out.println("debut monitor");
         var configuration = optionalConfiguration.get();
         var unicastHandler = new UnicastHandler(configuration.clientPort());
         unicastHandler.startListening();
@@ -34,7 +35,6 @@ public class Monitor {
 
         var worker = new Worker(tasks);
         new Thread(worker).start();
-
         NetworkInterface networkInterface = NetworkInterface.getByName(configuration.multicastInterface());
         Enumeration<InetAddress> inetAddresses = networkInterface.getInetAddresses();
         while (inetAddresses.hasMoreElements()) {

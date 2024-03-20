@@ -1,5 +1,7 @@
 package handler.task;
 
+import Secutity.AES;
+import Secutity.IAES;
 import be.helmo.reseau.analyzer.Analyzer;
 import be.helmo.reseau.builder.Builder;
 import be.helmo.reseau.interfaces.IAnalyzer;
@@ -8,12 +10,12 @@ import domain.ServicesStates;
 import domain.State;
 import domain.UtilsInfo;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.PrintWriter;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
+import java.io.*;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.locks.Lock;
@@ -35,16 +37,31 @@ public class DataTask implements Task {
     @Override
     public void execute() {
         try {
-            try (Socket unicastSocket = new Socket(this.utilsInfo.address().getHostAddress(), this.utilsInfo.port());
-                 PrintWriter out = new PrintWriter(unicastSocket.getOutputStream(), true);
-                 BufferedReader in = new BufferedReader(new InputStreamReader(unicastSocket.getInputStream(), StandardCharsets.UTF_8))) {
-                this.configReader.getServicesId("src/main/resources/config.json", this.utilsInfo.protocol().getLabel().substring(0, 4).toLowerCase()).ifPresent(serviceIds -> {
+            String configPath = "src/main/resources/config.json";
+            try(Socket unicastSocket = new Socket(this.utilsInfo.address().getHostAddress(), this.utilsInfo.port());
+                 OutputStream out = unicastSocket.getOutputStream();
+                 InputStream in = unicastSocket.getInputStream()) {
+                ByteArrayOutputStream byteStream = new ByteArrayOutputStream();
+                byte[] buffer = new byte[1024];
+                int bytesRead;
+                while ((bytesRead = in.read(buffer)) != -1) {
+                    byteStream.write(buffer, 0, bytesRead);
+                }
+                byte[] messageBytes = byteStream.toByteArray();
+                this.configReader.getServicesId(configPath, this.utilsInfo.protocol().getLabel().substring(0, 4).toLowerCase()).ifPresent(serviceIds -> {
                     for (String serviceId : serviceIds) {
-                        out.write(Builder.buildStatusOf(serviceId));
-                        out.flush();
-
                         try {
-                            String response = this.readLine(in);
+                            out.write(encryptMessage(Builder.buildStatusOf(serviceId),configPath));
+                        } catch (Exception e) {
+                            throw new RuntimeException(e);
+                        }
+                        try {
+                            out.flush();
+                        } catch (IOException e) {
+                            throw new RuntimeException(e);
+                        }
+                        try {
+                            String response = decryptMessage(messageBytes, configPath);
                             Map<String, String> groups = this.analyzer.getGroups(response);
                             String id = groups.get("Id");
                             String state = groups.get("State");
@@ -54,10 +71,16 @@ public class DataTask implements Task {
 
                         } catch (IOException e) {
                             System.out.println("Error reading response: " + e.getMessage());
+                        } catch (Exception e) {
+                            throw new RuntimeException(e);
                         }
                     }
 
-                    out.close();
+                    try {
+                        out.close();
+                    } catch (IOException e) {
+                        throw new RuntimeException(e);
+                    }
                     try {
                         unicastSocket.close();
                     } catch (IOException e) {
@@ -72,7 +95,7 @@ public class DataTask implements Task {
         }
     }
 
-    private String readLine(BufferedReader reader) throws IOException {
+    /*private String readLine(BufferedReader reader) throws IOException {
         String line = reader.readLine();
         if (line == null) {
             return null;
@@ -84,5 +107,19 @@ public class DataTask implements Task {
         }
 
         return line;
+    }*/
+    private byte[] encryptMessage(String messageSecret, String pithFale) throws Exception {
+        IAES aes = new AES();
+        byte[] key = Base64.getDecoder().decode(this.configReader.getAESKey(pithFale).get());
+        SecretKey secretKey = new SecretKeySpec(key, "AES");
+        byte[] associatedData = "ProtocolVersion1".getBytes(StandardCharsets.UTF_8);
+        return aes.encrypt(messageSecret, secretKey, associatedData);
+    }
+    private String decryptMessage(byte[] messageSecret, String pithFale) throws Exception {
+        IAES aes = new AES();
+        byte[] key = Base64.getDecoder().decode(this.configReader.getAESKey(pithFale).get());
+        SecretKey secretKey = new SecretKeySpec(key, "AES");
+        byte[] associatedData = "ProtocolVersion1".getBytes(StandardCharsets.UTF_8);
+        return aes.decrypt(messageSecret, secretKey, associatedData);
     }
 }
