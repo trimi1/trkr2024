@@ -7,9 +7,14 @@ import config.ConfigWriter;
 import domain.ServicesStates;
 import domain.State;
 
-import java.io.*;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.PrintWriter;
+import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -38,7 +43,8 @@ public class UnicastHandler {
         while (true) {
             try {
                 Socket client = this.serverSocket.accept();
-                /*this.executorService.execute(() -> */handleClient(client)/*)*/;
+                /*this.executorService.execute(() -> */
+                handleClient(client)/*)*/;
             } catch (IOException e) {
                 System.out.println("Error accepting client connection: " + e.getMessage());
             }
@@ -46,15 +52,18 @@ public class UnicastHandler {
     }
 
     private void handleClient(Socket client) {
-        try (InputStream inputStream = client.getInputStream();
-             OutputStream outputStream = client.getOutputStream()) {
-            byte[] buffer = new byte[1024];
-            int bytesRead;
-            while ((bytesRead = inputStream.read(buffer)) != -1) {
-                String message = new String(buffer, 0, bytesRead);
-                System.out.println("**UnicastHandler - MESSAGE RECEIVED : " + message);
-                analyzeAndRespond(message, new PrintWriter(new OutputStreamWriter(outputStream), true));
-            }
+        try (BufferedReader in = new BufferedReader(new InputStreamReader(client.getInputStream(), StandardCharsets.UTF_8));
+             PrintWriter out = new PrintWriter(client.getOutputStream(), true)) {
+            var x = this.readLine(in);
+            System.out.println(x);
+//                InputStream inputStream = client.getInputStream();
+//             OutputStream outputStream = client.getOutputStream()) {
+//            byte[] buffer = new byte[1024];
+//            int bytesRead;
+//            while ((bytesRead = inputStream.read(buffer)) != -1) {
+//                String message = new String(buffer, 0, bytesRead);
+//                System.out.println("**UnicastHandler - MESSAGE RECEIVED : " + message);
+//                analyzeAndRespond(message, new PrintWriter(new OutputStreamWriter(outputStream), true));
         } catch (IOException e) {
             System.out.println("Error handling client: " + e.getMessage());
         } finally {
