@@ -1,3 +1,4 @@
+import Secutity.AES;
 import client.UnicastHandler;
 import config.ConfigBuilder;
 import config.Configuration;
@@ -16,7 +17,6 @@ import java.util.concurrent.LinkedBlockingQueue;
 
 public class Monitor {
     public static void main(String[] args) throws IOException {
-
         System.setProperty("javax.net.ssl.keyStore", "src/main/java/star.labo24.swilabus.com.p12");
         System.setProperty("javax.net.ssl.keyStorePassword", "labo24");
         Optional<Configuration> optionalConfiguration = ConfigBuilder.Build(args[0]);
@@ -24,13 +24,13 @@ public class Monitor {
             System.out.println("La configuration n'est pas correcte.");
             return;
         }
-        System.out.println("debut monitor");
+
         var configuration = optionalConfiguration.get();
         var unicastHandler = new UnicastHandler(configuration.clientPort());
         unicastHandler.startListening();
 
         BlockingQueue<Task> tasks = new LinkedBlockingQueue<>();
-        var multicastHandler = new MulticastHandler(tasks, configuration.multicastAddress(), configuration.multicastPort(), configuration.multicastInterface());
+        var multicastHandler = new MulticastHandler(tasks, configuration.multicastAddress(), configuration.multicastPort(), configuration.multicastInterface(), new AES(configuration.aesKey()));
         new Thread(multicastHandler).start();
 
         var worker = new Worker(tasks);

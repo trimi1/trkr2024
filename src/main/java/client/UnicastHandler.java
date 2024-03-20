@@ -7,17 +7,6 @@ import config.ConfigWriter;
 import domain.ServicesStates;
 import domain.State;
 
-import javax.net.ssl.*;
-import java.io.*;
-import java.net.ServerSocket;
-import java.net.Socket;
-import java.security.KeyStore;
-import java.security.KeyStoreException;
-import java.security.NoSuchAlgorithmException;
-import java.security.UnrecoverableKeyException;
-import java.security.cert.CertificateException;
-import java.util.ArrayList;
-import java.util.List;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -26,19 +15,12 @@ import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
-
-import javax.net.ssl.SSLServerSocket;
-import javax.net.ssl.SSLServerSocketFactory;
-import java.io.*;
-import java.net.ServerSocket;
-import java.net.Socket;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class UnicastHandler {
-    /*private final ServerSocket serverSocket;*/
-    private final SSLServerSocket serverSocket;
+    private final ServerSocket serverSocket;
     private final Analyzer analyzer;
     private final String configFilePath = "src/main/resources/config.json";
     private final ConfigReader configReader;
@@ -47,8 +29,7 @@ public class UnicastHandler {
 
     public UnicastHandler(int port) throws IOException {
         this.analyzer = Analyzer.getInstance();
-        /*this.serverSocket = new ServerSocket(port);*/
-        this.serverSocket = (SSLServerSocket) SSLServerSocketFactory.getDefault().createServerSocket(port);
+        this.serverSocket = new ServerSocket(port);
         this.serverSocket.setReuseAddress(true);
         this.configReader = ConfigReader.getInstance();
         this.executorService = Executors.newCachedThreadPool();
@@ -156,6 +137,7 @@ public class UnicastHandler {
         if (line == null) {
             return null;
         }
+
         String BOM = "\uFEFF";
         if (line.startsWith(BOM)) {
             return line.substring(BOM.length());

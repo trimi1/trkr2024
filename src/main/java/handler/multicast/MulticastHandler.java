@@ -1,5 +1,6 @@
 package handler.multicast;
 
+import Secutity.AES;
 import be.helmo.reseau.analyzer.Analyzer;
 import be.helmo.reseau.interfaces.IAnalyzer;
 import domain.Protocol;
@@ -21,7 +22,9 @@ public class MulticastHandler implements Runnable {
     private final NetworkInterface networkInterface;
     private final IAnalyzer analyzer;
 
-    public MulticastHandler(BlockingQueue<Task> tasks, String multicastAddress, int multicastPort, String multicastInterface) throws IOException {
+    private final AES aes;
+
+    public MulticastHandler(BlockingQueue<Task> tasks, String multicastAddress, int multicastPort, String multicastInterface, AES aes) throws IOException {
         this.tasks = tasks;
         this.groupAddress = new InetSocketAddress(multicastAddress, multicastPort);
         this.networkInterface = NetworkInterface.getByName(multicastInterface);
@@ -29,6 +32,7 @@ public class MulticastHandler implements Runnable {
         this.socket.setNetworkInterface(this.networkInterface);
         this.socket.joinGroup(groupAddress, this.networkInterface);
         this.analyzer = Analyzer.getInstance();
+        this.aes = aes;
     }
 
     @Override
@@ -72,7 +76,7 @@ public class MulticastHandler implements Runnable {
         String type = groups.get("Type");
 
         UtilsInfo utilsInfo = new UtilsInfo(protocol, sourceAddress, port);
-        Task task = type.equalsIgnoreCase("PROBE") ? new ProbeTask(utilsInfo) : new DataTask(utilsInfo);
+        Task task = type.equalsIgnoreCase("PROBE") ? new ProbeTask(utilsInfo, aes) : new DataTask(utilsInfo, aes);
         this.tasks.add(task);
     }
 }

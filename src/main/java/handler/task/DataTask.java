@@ -1,7 +1,6 @@
 package handler.task;
 
 import Secutity.AES;
-import Secutity.IAES;
 import be.helmo.reseau.analyzer.Analyzer;
 import be.helmo.reseau.builder.Builder;
 import be.helmo.reseau.interfaces.IAnalyzer;
@@ -10,69 +9,49 @@ import domain.ServicesStates;
 import domain.State;
 import domain.UtilsInfo;
 
-import javax.crypto.SecretKey;
-import javax.crypto.spec.SecretKeySpec;
-import java.io.*;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.Socket;
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
+import java.util.Arrays;
 import java.util.Map;
-import java.util.Objects;
-import java.util.concurrent.locks.Lock;
-import java.util.concurrent.locks.ReentrantLock;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 public class DataTask implements Task {
     private final UtilsInfo utilsInfo;
     private final ConfigReader configReader;
     private final IAnalyzer analyzer;
+    private final AES aes;
 
-    public DataTask(UtilsInfo unicastInfo) {
+    public DataTask(UtilsInfo unicastInfo, AES aes) {
         this.utilsInfo = unicastInfo;
         this.configReader = ConfigReader.getInstance();
         this.analyzer = Analyzer.getInstance();
+        this.aes = aes;
     }
 
     @Override
     public void execute() {
         try {
-            String configPath = "src/main/resources/config.json";
-            try(Socket unicastSocket = new Socket(this.utilsInfo.address().getHostAddress(), this.utilsInfo.port());
+            try (Socket unicastSocket = new Socket(this.utilsInfo.address().getHostAddress(), this.utilsInfo.port());
                  OutputStream out = unicastSocket.getOutputStream();
                  InputStream in = unicastSocket.getInputStream()) {
-                ByteArrayOutputStream byteStream = new ByteArrayOutputStream();
-                byte[] buffer = new byte[1024];
-                int bytesRead;
-                while ((bytesRead = in.read(buffer)) != -1) {
-                    byteStream.write(buffer, 0, bytesRead);
-                }
-                byte[] messageBytes = byteStream.toByteArray();
-                this.configReader.getServicesId(configPath, this.utilsInfo.protocol().getLabel().substring(0, 4).toLowerCase()).ifPresent(serviceIds -> {
+                this.configReader.getServicesId("src/main/resources/config.json", this.utilsInfo.protocol().getLabel().substring(0, 4).toLowerCase()).ifPresent(serviceIds -> {
                     for (String serviceId : serviceIds) {
                         try {
-                            out.write(encryptMessage(Builder.buildStatusOf(serviceId),configPath));
-                        } catch (Exception e) {
-                            throw new RuntimeException(e);
-                        }
-                        try {
+                            byte[] encryptedMessage = this.aes.encrypt(Builder.buildStatusOf(serviceId));
+                            out.write(encryptedMessage);
                             out.flush();
-                        } catch (IOException e) {
-                            throw new RuntimeException(e);
-                        }
-                        try {
-                            String response = decryptMessage(messageBytes, configPath);
-                            Map<String, String> groups = this.analyzer.getGroups(response);
-                            String id = groups.get("Id");
-                            String state = groups.get("State");
-                            ServicesStates.servicesStates.put(id, State.fromString(state).orElse(State.UNKNOWN));
 
-                            System.out.println("Id : " + id + " State : " + state);
-
-                        } catch (IOException e) {
-                            System.out.println("Error reading response: " + e.getMessage());
+                            byte[] encryptedResponse = new byte[128];
+                            int bytesRead = in.read(encryptedResponse);
+                            if (bytesRead != -1) {
+                                String response = this.aes.decrypt(encryptedResponse);
+                                System.out.println(response);
+                            }
                         } catch (Exception e) {
-                            throw new RuntimeException(e);
+                            e.printStackTrace();
+                            System.out.println("Error processing serviceId " + serviceId + ": " + e.getMessage());
                         }
                     }
 
@@ -95,7 +74,7 @@ public class DataTask implements Task {
         }
     }
 
-    /*private String readLine(BufferedReader reader) throws IOException {
+    private String readLine(BufferedReader reader) throws IOException {
         String line = reader.readLine();
         if (line == null) {
             return null;
@@ -107,19 +86,5 @@ public class DataTask implements Task {
         }
 
         return line;
-    }*/
-    private byte[] encryptMessage(String messageSecret, String pithFale) throws Exception {
-        IAES aes = new AES();
-        byte[] key = Base64.getDecoder().decode(this.configReader.getAESKey(pithFale).get());
-        SecretKey secretKey = new SecretKeySpec(key, "AES");
-        byte[] associatedData = "ProtocolVersion1".getBytes(StandardCharsets.UTF_8);
-        return aes.encrypt(messageSecret, secretKey, associatedData);
-    }
-    private String decryptMessage(byte[] messageSecret, String pithFale) throws Exception {
-        IAES aes = new AES();
-        byte[] key = Base64.getDecoder().decode(this.configReader.getAESKey(pithFale).get());
-        SecretKey secretKey = new SecretKeySpec(key, "AES");
-        byte[] associatedData = "ProtocolVersion1".getBytes(StandardCharsets.UTF_8);
-        return aes.decrypt(messageSecret, secretKey, associatedData);
     }
 }
