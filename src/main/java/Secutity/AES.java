@@ -9,6 +9,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.security.spec.AlgorithmParameterSpec;
+import java.util.Arrays;
 import java.util.Base64;
 
 public class AES {
@@ -22,7 +23,6 @@ public class AES {
     }
 
     public byte[] encrypt(String plaintext) throws Exception {
-
         byte[] iv = new byte[GCM_IV_LENGTH];
         this.secureRandom.nextBytes(iv);
         final Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
@@ -31,7 +31,6 @@ public class AES {
 
         byte[] associatedData = "ProtocolVersion1".getBytes(StandardCharsets.UTF_8);
         cipher.updateAAD(associatedData);
-
         byte[] cipherText = cipher.doFinal(plaintext.getBytes(StandardCharsets.UTF_8));
 
         ByteBuffer byteBuffer = ByteBuffer.allocate(iv.length + cipherText.length);
@@ -48,7 +47,8 @@ public class AES {
         byte[] associatedData = "ProtocolVersion1".getBytes(StandardCharsets.UTF_8);
         cipher.updateAAD(associatedData);
 
-        byte[] plainText = cipher.doFinal(cipherMessage, GCM_IV_LENGTH, cipherMessage.length - GCM_IV_LENGTH);
+        byte[] cipherText = Arrays.copyOfRange(cipherMessage, GCM_IV_LENGTH, cipherMessage.length);
+        byte[] plainText = cipher.doFinal(cipherText);
 
         return new String(plainText, StandardCharsets.UTF_8);
     }
