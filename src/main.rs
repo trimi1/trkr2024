@@ -9,7 +9,7 @@ use std::io::{self, Write};
 use crate::client::unicast_handler::UnicastHandler;
 
 fn main() {
-    let handler = UnicastHandler::new("192.168.147.79", 60001);
+    let handler = UnicastHandler::new("192.168.146.75", 60001);
 
     loop {
         let mut input = String::new();
