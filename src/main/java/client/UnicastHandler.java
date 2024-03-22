@@ -40,8 +40,8 @@ public class UnicastHandler {
         while (true) {
             try {
                 Socket client = this.serverSocket.accept();
-                /*this.executorService.execute(() -> */
-                handleClient(client)/*)*/;
+                this.executorService.execute(() ->
+                handleClient(client));
             } catch (IOException e) {
                 System.out.println("Error accepting client connection: " + e.getMessage());
             }
@@ -55,20 +55,21 @@ public class UnicastHandler {
             while ((bytesRead = inputStream.read(buffer)) != -1) {
                 String message = new String(buffer, 0, bytesRead);
                 System.out.println("**UnicastHandler - MESSAGE RECEIVED : " + message);
+                System.out.println(Thread.currentThread().threadId());
                 analyzeAndRespond(message, new PrintWriter(new OutputStreamWriter(outputStream), true));
-            }
-        } catch(IOException e){
-            System.out.println("Error handling client: " + e.getMessage());
-        } finally{
-            try {
-                client.close();
-            } catch (IOException e) {
-                System.out.println("Error closing client: " + e.getMessage());
-            }
+                }
+            } catch(IOException e){
+                System.out.println("Error handling client: " + e.getMessage());
+            } finally{
+                try {
+                    client.close();
+                } catch (IOException e) {
+                    System.out.println("Error closing client: " + e.getMessage());
+                }
         }
     }
 
-    private void analyzeAndRespond(String message, PrintWriter toClient) {
+        private void analyzeAndRespond(String message, PrintWriter toClient) {
         Map<String, String> result = this.analyzer.getGroups(message);
         if (result.containsKey("Type")) {
             switch (result.get("Type")) {
@@ -119,7 +120,6 @@ public class UnicastHandler {
             State state = ServicesStates.servicesStates.get(id);
             this.configReader.getValueForId(this.configFilePath, id).ifPresent(aurl -> {
                 Map<String, String> aurlGroups = this.analyzer.getGroups(aurl);
-                System.out.println("handlerequest : "+Builder.buildRespond(id, aurlGroups.get("Url"), state.getLabel()));
                 toClient.write(Builder.buildRespond(id, aurlGroups.get("Url"), state.getLabel()));
                 toClient.flush();
             });
