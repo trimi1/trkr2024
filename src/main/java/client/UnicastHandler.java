@@ -41,7 +41,7 @@ public class UnicastHandler {
             try {
                 Socket client = this.serverSocket.accept();
                 this.executorService.execute(() ->
-                this.handleClient(client));
+                        this.handleClient(client));
             } catch (IOException e) {
                 System.out.println("Error accepting client connection: " + e.getMessage());
             }
@@ -55,19 +55,19 @@ public class UnicastHandler {
             while ((bytesRead = inputStream.read(buffer)) != -1) {
                 String message = new String(buffer, 0, bytesRead);
                 this.analyzeAndRespond(message, new PrintWriter(new OutputStreamWriter(outputStream), true));
-                }
-            } catch(IOException e){
-                System.out.println("Error handling client: " + e.getMessage());
-            } finally{
-                try {
-                    client.close();
-                } catch (IOException e) {
-                    System.out.println("Error closing client: " + e.getMessage());
-                }
+            }
+        } catch (IOException e) {
+            System.out.println("Error handling client: " + e.getMessage());
+        } finally {
+            try {
+                client.close();
+            } catch (IOException e) {
+                System.out.println("Error closing client: " + e.getMessage());
+            }
         }
     }
 
-        private void analyzeAndRespond(String message, PrintWriter toClient) {
+    private void analyzeAndRespond(String message, PrintWriter toClient) {
         Map<String, String> result = this.analyzer.getGroups(message);
         if (result.containsKey("Type")) {
             switch (result.get("Type")) {
@@ -90,6 +90,7 @@ public class UnicastHandler {
 
         try {
             ConfigWriter.addAurl(this.configFilePath, aurlGroups.get("Id"), aurl);
+            System.out.println("Service added successfully");
             toClient.write(Builder.buildNewMonRespOk("Service added successfully"));
             toClient.flush();
         } catch (IOException e) {
@@ -102,9 +103,13 @@ public class UnicastHandler {
         if (!message.matches(Analyzer.LISTMON_REGEX)) {
             return;
         }
-
-        toClient.write(Builder.buildMon(ServicesStates.servicesStates.keySet().stream().toList()));
-        toClient.flush();
+        if (ServicesStates.servicesStates.isEmpty()) {
+            toClient.write("Aucun service n'est actuellement monitoré.");
+            toClient.flush();
+        } else {
+            toClient.write(Builder.buildMon(ServicesStates.servicesStates.keySet().stream().toList()));
+            toClient.flush();
+        }
     }
 
 
