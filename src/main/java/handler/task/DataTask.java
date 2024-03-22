@@ -30,49 +30,7 @@ public class DataTask implements Task {
         this.aes = aes;
     }
 
-//    @Override
-//    public void execute() {
-//        try {
-//            try (Socket unicastSocket = new Socket(this.utilsInfo.address().getHostAddress(), this.utilsInfo.port());
-//                 OutputStream out = unicastSocket.getOutputStream();
-//                 InputStream in = unicastSocket.getInputStream()) {
-//                this.configReader.getServicesId("src/main/resources/config.json", this.utilsInfo.protocol().getLabel().substring(0, 4).toLowerCase()).ifPresent(serviceIds -> {
-//                    for (String serviceId : serviceIds) {
-//                        try {
-//                            byte[] encryptedMessage = this.aes.encrypt(Builder.buildStatusOf(serviceId));
-//                            out.write(encryptedMessage);
-//                            out.flush();
-//
-//                            byte[] encryptedResponse = new byte[128];
-//                            int bytesRead = in.read(encryptedResponse);
-//                            if (bytesRead != -1) {
-//                                String response = this.aes.decrypt(encryptedResponse);
-//                                System.out.println(response);
-//                            }
-//                        } catch (Exception e) {
-//                            e.printStackTrace();
-//                            System.out.println("Error processing serviceId " + serviceId + ": " + e.getMessage());
-//                        }
-//                    }
-//
-//                    try {
-//                        out.close();
-//                    } catch (IOException e) {
-//                        throw new RuntimeException(e);
-//                    }
-//                    try {
-//                        unicastSocket.close();
-//                    } catch (IOException e) {
-//                        System.out.println("Error closing socket: " + e.getMessage());
-//                    }
-//                });
-//            } catch (IOException e) {
-//                System.out.println("Error connecting to source address: " + e.getMessage());
-//            }
-//        } catch (Exception e) {
-//            throw new RuntimeException(e);
-//        }
-//    }
+    @Override
     public void execute() {
         try {
             try (Socket unicastSocket = new Socket(this.utilsInfo.address().getHostAddress(), this.utilsInfo.port());
@@ -88,12 +46,15 @@ public class DataTask implements Task {
                             byte[] encryptedResponse = new byte[128];
                             int bytesRead = in.read(encryptedResponse);
                             if (bytesRead != -1) {
-                                byte[] exactSizeResponse = Arrays.copyOf(encryptedResponse, bytesRead);
-                                String response = this.aes.decrypt(exactSizeResponse);
-                                System.out.println(response);
+                                String response = this.aes.decrypt(Arrays.copyOf(encryptedResponse, bytesRead));
+                                Map<String, String> groups = this.analyzer.getGroups(response);
+                                String id = groups.get("Id");
+                                String state = groups.get("State");
+                                ServicesStates.servicesStates.put(id, State.fromString(state).orElse(State.UNKNOWN));
+
+                                System.out.println("Id : " + id + " State : " + state);
                             }
                         } catch (Exception e) {
-                            e.printStackTrace();
                             System.out.println("Error processing serviceId " + serviceId + ": " + e.getMessage());
                         }
                     }
@@ -116,7 +77,6 @@ public class DataTask implements Task {
             throw new RuntimeException(e);
         }
     }
-
 
     private String readLine(BufferedReader reader) throws IOException {
         String line = reader.readLine();

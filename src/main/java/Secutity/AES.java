@@ -141,7 +141,6 @@ public class AES {
 
         byte[] associatedData = "ProtocolVersion1".getBytes(StandardCharsets.UTF_8);
         cipher.updateAAD(associatedData);
-
         byte[] cipherText = cipher.doFinal(plaintext.getBytes(StandardCharsets.UTF_8));
 
         ByteBuffer byteBuffer = ByteBuffer.allocate(iv.length + cipherText.length);
