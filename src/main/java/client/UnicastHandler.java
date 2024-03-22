@@ -95,6 +95,7 @@ public class UnicastHandler {
 
         try {
             ConfigWriter.addAurl(this.configFilePath, aurlGroups.get("Id"), aurl);
+            System.out.print("Rentrage : "+Builder.buildNewMonRespOk("Service added successfully"));
             toClient.write(Builder.buildNewMonRespOk("Service added successfully"));
             toClient.flush();
         } catch (IOException e) {
