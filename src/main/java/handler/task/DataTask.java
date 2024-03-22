@@ -49,7 +49,7 @@ public class DataTask implements Task {
                                 String response = this.aes.decrypt(Arrays.copyOf(encryptedResponse, bytesRead));
                                 Map<String, String> groups = this.analyzer.getGroups(response);
                                 String id = groups.get("Id");
-                                String state = groups.get("State");
+                                String state = groups.get("State");;
                                 ServicesStates.servicesStates.put(id, State.fromString(state).orElse(State.UNKNOWN));
 
                                 System.out.println("Id : " + id + " State : " + state);
