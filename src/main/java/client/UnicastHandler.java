@@ -7,10 +7,7 @@ import config.ConfigWriter;
 import domain.ServicesStates;
 import domain.State;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.PrintWriter;
+import java.io.*;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -52,21 +49,17 @@ public class UnicastHandler {
     }
 
     private void handleClient(Socket client) {
-        try (BufferedReader in = new BufferedReader(new InputStreamReader(client.getInputStream(), StandardCharsets.UTF_8));
-             PrintWriter out = new PrintWriter(client.getOutputStream(), true)) {
-            var x = this.readLine(in);
-            System.out.println(x);
-//                InputStream inputStream = client.getInputStream();
-//             OutputStream outputStream = client.getOutputStream()) {
-//            byte[] buffer = new byte[1024];
-//            int bytesRead;
-//            while ((bytesRead = inputStream.read(buffer)) != -1) {
-//                String message = new String(buffer, 0, bytesRead);
-//                System.out.println("**UnicastHandler - MESSAGE RECEIVED : " + message);
-//                analyzeAndRespond(message, new PrintWriter(new OutputStreamWriter(outputStream), true));
-        } catch (IOException e) {
+        try (InputStream inputStream = client.getInputStream(); OutputStream outputStream = client.getOutputStream()) {
+            byte[] buffer = new byte[1024];
+            int bytesRead;
+            while ((bytesRead = inputStream.read(buffer)) != -1) {
+                String message = new String(buffer, 0, bytesRead);
+                System.out.println("**UnicastHandler - MESSAGE RECEIVED : " + message);
+                analyzeAndRespond(message, new PrintWriter(new OutputStreamWriter(outputStream), true));
+            }
+        } catch(IOException e){
             System.out.println("Error handling client: " + e.getMessage());
-        } finally {
+        } finally{
             try {
                 client.close();
             } catch (IOException e) {
@@ -126,6 +119,7 @@ public class UnicastHandler {
             State state = ServicesStates.servicesStates.get(id);
             this.configReader.getValueForId(this.configFilePath, id).ifPresent(aurl -> {
                 Map<String, String> aurlGroups = this.analyzer.getGroups(aurl);
+                System.out.println("handlerequest : "+Builder.buildRespond(id, aurlGroups.get("Url"), state.getLabel()));
                 toClient.write(Builder.buildRespond(id, aurlGroups.get("Url"), state.getLabel()));
                 toClient.flush();
             });
