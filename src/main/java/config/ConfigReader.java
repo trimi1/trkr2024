@@ -56,6 +56,18 @@ public class ConfigReader {
         }
         return Optional.empty();
     }
+    public Optional<String> getAESKey(String filePath) {
+        try {
+            JsonNode jsonNode = this.readJsonFile(filePath);
+
+            if (jsonNode.has("aesKey")) {
+                return Optional.of(jsonNode.get("aesKey").asText());
+            }
+        } catch (IOException e) {
+            System.out.println(e.getMessage());
+        }
+        return Optional.empty();
+    }
 
 
     public Optional<List<Service>> getServices(String filePath) {

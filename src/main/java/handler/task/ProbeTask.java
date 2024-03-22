@@ -1,53 +1,49 @@
 package handler.task;
 
+import Secutity.AES;
 import be.helmo.reseau.builder.Builder;
 import config.ConfigReader;
 import domain.Service;
 import domain.UtilsInfo;
 
-import java.io.IOException;
-import java.io.PrintWriter;
+import java.io.OutputStream;
 import java.net.Socket;
+import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.locks.Lock;
-import java.util.concurrent.locks.ReentrantLock;
 import java.util.stream.Collectors;
 
 public class ProbeTask implements Task {
     private final UtilsInfo utilsInfo;
     private final ConfigReader configReader;
 
-    public ProbeTask(UtilsInfo utilsInfo) {
+    private final AES aes;
+
+    public ProbeTask(UtilsInfo utilsInfo, AES aes) {
         this.utilsInfo = utilsInfo;
         this.configReader = ConfigReader.getInstance();
+        this.aes = aes;
     }
 
     @Override
     public void execute() {
-        try {
-            String configPath = "src/main/resources/config.json";
-            String protocol = this.utilsInfo.protocol().getLabel().substring(0, 4).toLowerCase();
+        String configPath = "src/main/resources/config.json";
+        String protocol = this.utilsInfo.protocol().getLabel().substring(0, 4).toLowerCase();
 
-            try (Socket unicastSocket = new Socket(this.utilsInfo.address().getHostAddress(), this.utilsInfo.port());
-                 PrintWriter out = new PrintWriter(unicastSocket.getOutputStream(), true)) {
-                this.configReader.getServicesForProtocol(configPath, protocol).ifPresent(services -> {
-                    out.write(Builder.buildSetup(this.configReader.getDelayForProtocol(configPath, protocol).get(), services.stream()
-                            .map(Service::aurl)
-                            .collect(Collectors.toList())));
-                    out.flush();
+        Optional<List<Service>> services = this.configReader.getServicesForProtocol(configPath, protocol);
+        services.ifPresent(this::processServices);
+    }
 
-                    out.close();
-                    try {
-                        unicastSocket.close();
-                    } catch (IOException e) {
-                        System.out.println("Error closing socket: " + e.getMessage());;
-                    }
-                });
-            } catch (IOException e) {
-                System.out.println("Error connecting to source address: " + e.getMessage());
-            }
+    private void processServices(List<Service> services) {
+        String configPath = "src/main/resources/config.json";
+        String protocol = this.utilsInfo.protocol().getLabel().substring(0, 4).toLowerCase();
+        String message = Builder.buildSetup(this.configReader.getDelayForProtocol(configPath, protocol).get(), services.stream().map(Service::aurl).collect(Collectors.toList()));
+        try (Socket unicastSocket = new Socket(this.utilsInfo.address().getHostAddress(), this.utilsInfo.port());
+             OutputStream out = unicastSocket.getOutputStream()) {
+            byte[] encryptedMessage = this.aes.encrypt(message);
+            out.write(encryptedMessage);
+            out.flush();
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            System.out.println("Error processing services: " + e.getMessage());
         }
     }
 }

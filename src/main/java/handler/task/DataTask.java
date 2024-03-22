@@ -1,5 +1,6 @@
 package handler.task;
 
+import Secutity.AES;
 import be.helmo.reseau.analyzer.Analyzer;
 import be.helmo.reseau.builder.Builder;
 import be.helmo.reseau.interfaces.IAnalyzer;
@@ -10,54 +11,55 @@ import domain.UtilsInfo;
 
 import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.PrintWriter;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.Socket;
-import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Map;
-import java.util.Objects;
-import java.util.concurrent.locks.Lock;
-import java.util.concurrent.locks.ReentrantLock;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 public class DataTask implements Task {
     private final UtilsInfo utilsInfo;
     private final ConfigReader configReader;
     private final IAnalyzer analyzer;
+    private final AES aes;
 
-    public DataTask(UtilsInfo unicastInfo) {
+    public DataTask(UtilsInfo unicastInfo, AES aes) {
         this.utilsInfo = unicastInfo;
         this.configReader = ConfigReader.getInstance();
         this.analyzer = Analyzer.getInstance();
+        this.aes = aes;
     }
 
     @Override
     public void execute() {
         try {
             try (Socket unicastSocket = new Socket(this.utilsInfo.address().getHostAddress(), this.utilsInfo.port());
-                 PrintWriter out = new PrintWriter(unicastSocket.getOutputStream(), true);
-                 BufferedReader in = new BufferedReader(new InputStreamReader(unicastSocket.getInputStream(), StandardCharsets.UTF_8))) {
+                 OutputStream out = unicastSocket.getOutputStream();
+                 InputStream in = unicastSocket.getInputStream()) {
                 this.configReader.getServicesId("src/main/resources/config.json", this.utilsInfo.protocol().getLabel().substring(0, 4).toLowerCase()).ifPresent(serviceIds -> {
                     for (String serviceId : serviceIds) {
-                        out.write(Builder.buildStatusOf(serviceId));
-                        out.flush();
-
                         try {
-                            String response = this.readLine(in);
-                            Map<String, String> groups = this.analyzer.getGroups(response);
-                            String id = groups.get("Id");
-                            String state = groups.get("State");
-                            ServicesStates.servicesStates.put(id, State.fromString(state).orElse(State.UNKNOWN));
+                            byte[] encryptedMessage = this.aes.encrypt(Builder.buildStatusOf(serviceId));
+                            out.write(encryptedMessage);
+                            out.flush();
 
-                            System.out.println("Id : " + id + " State : " + state);
-
-                        } catch (IOException e) {
-                            System.out.println("Error reading response: " + e.getMessage());
+                            byte[] encryptedResponse = new byte[128];
+                            int bytesRead = in.read(encryptedResponse);
+                            if (bytesRead != -1) {
+                                String response = this.aes.decrypt(encryptedResponse);
+                                System.out.println(response);
+                            }
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                            System.out.println("Error processing serviceId " + serviceId + ": " + e.getMessage());
                         }
                     }
 
-                    out.close();
+                    try {
+                        out.close();
+                    } catch (IOException e) {
+                        throw new RuntimeException(e);
+                    }
                     try {
                         unicastSocket.close();
                     } catch (IOException e) {
