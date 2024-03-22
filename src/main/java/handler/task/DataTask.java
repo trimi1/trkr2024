@@ -46,11 +46,15 @@ public class DataTask implements Task {
                             byte[] encryptedResponse = new byte[128];
                             int bytesRead = in.read(encryptedResponse);
                             if (bytesRead != -1) {
-                                String response = this.aes.decrypt(encryptedResponse);
-                                System.out.println(response);
+                                String response = this.aes.decrypt(Arrays.copyOf(encryptedResponse, bytesRead));
+                                Map<String, String> groups = this.analyzer.getGroups(response);
+                                String id = groups.get("Id");
+                                String state = groups.get("State");
+                                ServicesStates.servicesStates.put(id, State.fromString(state).orElse(State.UNKNOWN));
+
+                                System.out.println("Id : " + id + " State : " + state);
                             }
                         } catch (Exception e) {
-                            e.printStackTrace();
                             System.out.println("Error processing serviceId " + serviceId + ": " + e.getMessage());
                         }
                     }
