@@ -41,7 +41,7 @@ public class UnicastHandler {
             try {
                 Socket client = this.serverSocket.accept();
                 this.executorService.execute(() ->
-                handleClient(client));
+                this.handleClient(client));
             } catch (IOException e) {
                 System.out.println("Error accepting client connection: " + e.getMessage());
             }
@@ -54,9 +54,7 @@ public class UnicastHandler {
             int bytesRead;
             while ((bytesRead = inputStream.read(buffer)) != -1) {
                 String message = new String(buffer, 0, bytesRead);
-                System.out.println("**UnicastHandler - MESSAGE RECEIVED : " + message);
-                System.out.println(Thread.currentThread().threadId());
-                analyzeAndRespond(message, new PrintWriter(new OutputStreamWriter(outputStream), true));
+                this.analyzeAndRespond(message, new PrintWriter(new OutputStreamWriter(outputStream), true));
                 }
             } catch(IOException e){
                 System.out.println("Error handling client: " + e.getMessage());
@@ -120,23 +118,10 @@ public class UnicastHandler {
             State state = ServicesStates.servicesStates.get(id);
             this.configReader.getValueForId(this.configFilePath, id).ifPresent(aurl -> {
                 Map<String, String> aurlGroups = this.analyzer.getGroups(aurl);
-                toClient.write(Builder.buildRespond(id, aurlGroups.get("Url"), state.getLabel()));
+                System.out.println(state.getLabel());
+                toClient.write(Builder.buildRespond(id, aurlGroups.get("Url"), state.getLabel().toUpperCase()));
                 toClient.flush();
             });
         }
-    }
-
-    private String readLine(BufferedReader reader) throws IOException {
-        String line = reader.readLine();
-        if (line == null) {
-            return null;
-        }
-
-        String BOM = "\uFEFF";
-        if (line.startsWith(BOM)) {
-            return line.substring(BOM.length());
-        }
-
-        return line;
     }
 }
