@@ -3,7 +3,7 @@ package domain;
 import java.util.Optional;
 
 public enum State {
-    OK("Ok"), ALARM("Alarm"), DOWN("Down"), UNKNOWN("Unknown");
+    OK("ok"), ALARM("alarm"), DOWN("down"), UNKNOWN("unknown");
     private final String label;
 
     State(String label) {
