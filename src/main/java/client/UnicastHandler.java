@@ -7,6 +7,8 @@ import config.ConfigWriter;
 import domain.ServicesStates;
 import domain.State;
 
+import javax.net.ssl.SSLServerSocket;
+import javax.net.ssl.SSLServerSocketFactory;
 import java.io.*;
 import java.net.InetAddress;
 import java.net.ServerSocket;
@@ -18,6 +20,8 @@ import java.util.concurrent.Executors;
 
 public class UnicastHandler {
     private final ServerSocket serverSocket;
+
+    /*private final SSLServerSocket serverSocket;*/
     private final Analyzer analyzer;
     private final String configFilePath = "src/main/resources/config.json";
     private final ConfigReader configReader;
@@ -27,6 +31,7 @@ public class UnicastHandler {
     public UnicastHandler(int port) throws IOException {
         this.analyzer = Analyzer.getInstance();
         this.serverSocket = new ServerSocket(port);
+        /*this.serverSocket = (SSLServerSocket) SSLServerSocketFactory.getDefault().createServerSocket(port);*/
         this.serverSocket.setReuseAddress(true);
         this.configReader = ConfigReader.getInstance();
         this.executorService = Executors.newCachedThreadPool();
