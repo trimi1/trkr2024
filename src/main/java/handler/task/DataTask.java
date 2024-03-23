@@ -36,10 +36,12 @@ public class DataTask implements Task {
             try (Socket unicastSocket = new Socket(this.utilsInfo.address().getHostAddress(), this.utilsInfo.port());
                  OutputStream out = unicastSocket.getOutputStream();
                  InputStream in = unicastSocket.getInputStream()) {
+                System.out.println("New Services received");
                 this.configReader.getServicesId("src/main/resources/config.json", this.utilsInfo.protocol().getLabel().substring(0, 4).toLowerCase()).ifPresent(serviceIds -> {
                     for (String serviceId : serviceIds) {
                         try {
                             byte[] encryptedMessage = this.aes.encrypt(Builder.buildStatusOf(serviceId));
+                            System.out.println("Sending message : " + Builder.buildStatusOf(serviceId));
                             out.write(encryptedMessage);
                             out.flush();
 
@@ -47,6 +49,7 @@ public class DataTask implements Task {
                             int bytesRead = in.read(encryptedResponse);
                             if (bytesRead != -1) {
                                 String response = this.aes.decrypt(Arrays.copyOf(encryptedResponse, bytesRead));
+                                System.out.println("Response : " + response);
                                 Map<String, String> groups = this.analyzer.getGroups(response);
                                 String id = groups.get("Id");
                                 String state = groups.get("State");;
