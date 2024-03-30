@@ -102,9 +102,13 @@ public class UnicastHandler {
         if (!message.matches(Analyzer.LISTMON_REGEX)) {
             return;
         }
-
-        toClient.write(Builder.buildMon(ServicesStates.servicesStates.keySet().stream().toList()));
-        toClient.flush();
+        if (ServicesStates.servicesStates.isEmpty()) {
+            toClient.write("No services are being monitored at the moment.");
+            toClient.flush();
+        } else {
+            toClient.write(Builder.buildMon(ServicesStates.servicesStates.keySet().stream().toList()));
+            toClient.flush();
+        }
     }
 
 
