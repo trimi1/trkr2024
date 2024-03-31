@@ -15,6 +15,7 @@ impl Analyzer {
                 NEWMON_RESP_POSITIVE_REGEX.clone(),
                 NEWMON_RESP_NEGATIVE_REGEX.clone(),
                 MON_REGEX.clone(),
+                REQUEST_REGEX.clone(),
                 RESPOND_REGEX.clone(),
                 NO_SERVICES_REGEX.clone(),
                 URL_REGEX.clone(),
@@ -87,6 +88,7 @@ lazy_static! {
     pub static ref NEWMON_RESP_POSITIVE_REGEX: Regex = Regex::new(&format!(r"(?P<StatePositive>\+OK){}(?P<MessageForPositive>{})({})?", SP_REGEX.as_str(), MESSAGE_REGEX.as_str(), CRLF_REGEX.as_str())).unwrap();
     pub static ref NEWMON_RESP_NEGATIVE_REGEX: Regex = Regex::new(&format!(r"(?P<StateNegative>\-ERR){}(?P<MessageForNegative>{})({})?", SP_REGEX.as_str(), MESSAGE_REGEX.as_str(), CRLF_REGEX.as_str())).unwrap();
     pub static ref MON_REGEX: Regex = Regex::new(&format!(r"(?P<Type>MON)((?P<Id>({}{}){{0,100}}))({})?", SP_REGEX.as_str(), ID_REGEX.as_str(), CRLF_REGEX.as_str())).unwrap();
+    pub static ref REQUEST_REGEX: Regex = Regex::new(&format!("(?P<Type>REQUEST){}(?P<Id>{})({})?", SP_REGEX.as_str(), ID_REGEX.as_str(), CRLF_REGEX.as_str())).unwrap();
     pub static ref RESPOND_REGEX: Regex = Regex::new(&format!("(?P<Type>RESPOND){}(?P<Id>{}){}(?P<Url>{}){}(?P<State>{})({})?", SP_REGEX.as_str(), ID_REGEX.as_str(), SP_REGEX.as_str(), URL_REGEX.as_str(), SP_REGEX.as_str(), STATE_REGEX.as_str(), CRLF_REGEX.as_str())).unwrap();
 
     pub static ref NO_SERVICES_REGEX: Regex = Regex::new(r"No services are being monitored at the moment.").unwrap();

@@ -25,6 +25,7 @@ fn main() {
         let mut input = String::new();
         println!("Menu:");
         println!("1. Add service");
+        println!("2. Refresh");
         println!("3. Quit");
         print!("Enter command: ");
         io::stdout().flush().unwrap();
@@ -33,13 +34,13 @@ fn main() {
                 let command: i32 = input.trim().parse().unwrap_or(0);
                 match command {
                     1 => {
-                        print!("Enter augmented_url (or 'quit' to return to menu): ");
+                        print!("Enter augmented_url (or type 'return' to return to menu): ");
                         io::stdout().flush().unwrap();
                         let mut url = String::new();
                         match io::stdin().read_line(&mut url) {
                             Ok(_) => {
                                 let url = url.trim();
-                                if url.to_lowercase() == "quit" {
+                                if url.to_lowercase() == "return" {
                                     println!("Returning to menu.");
                                     continue;
                                 } else if let Err(e) = handle_add_service(&handler, url) {
@@ -52,6 +53,7 @@ fn main() {
                             }
                         }
                     }
+                    2 => continue,
                     3 => {
                         println!("Exiting program.");
                         break;
@@ -69,12 +71,9 @@ fn main() {
 
 fn handle_add_service(handler: &UnicastHandler, url: &str) -> std::io::Result<()> {
     if analyzer::AUGMENTED_URL_REGEX.is_match(url) {
-        let message = handler.build_newmon_message(url);
+        let message= builder::Builder.build_newmon_message(url);
         match handler.send_message(&message) {
-            Ok(response) => {
-                print!("Response from monitor: {}", response);
-                Ok(())
-            }
+            Ok(_) => Ok(()),
             Err(e) if e.kind() == std::io::ErrorKind::TimedOut => {
                 eprintln!("Error: {}", e);
                 Err(e)

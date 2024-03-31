@@ -16,19 +16,6 @@ impl UnicastHandler {
         }
     }
 
-    //SEND MESSAGE
-    pub fn build_newmon_message(&self, augmented_url: &str) -> String {
-        self.builder.build_newmon_message(augmented_url)
-    }
-
-    pub fn build_listmon_message(&self) -> String {
-        self.builder.build_listmon_message()
-    }
-
-    pub fn build_request_message(&self, id: &str) -> String {
-        self.builder.build_request_message(id)
-    }
-
     pub fn send_message(&self, message: &str) -> std::io::Result<String> {
         if message.is_empty() {
             println!("Message not conform: The message is empty.");
@@ -49,7 +36,7 @@ impl UnicastHandler {
             }
         };
 
-        stream.set_read_timeout(Some(std::time::Duration::from_secs(1000)))?;
+        stream.set_read_timeout(Some(std::time::Duration::from_secs(15)))?;
         stream.write_all(message.as_bytes())?;
         stream.flush()?;
         print!("Message sent: {}", message);
@@ -66,9 +53,9 @@ impl UnicastHandler {
         Ok(response)
     }
     pub fn list_services(&self) -> std::io::Result<()> {
-        let message = self.build_listmon_message();
-        let response = match self.send_message(&message) {
-            Ok(response) => response,
+        let message_listmon = self.builder.build_listmon_message();
+        let response_listmon = match self.send_message(&message_listmon) {
+            Ok(response_listmon) => response_listmon,
             Err(e) if e.kind() == std::io::ErrorKind::TimedOut => {
                 eprintln!("Error: {}", e);
                 return Ok(());
@@ -76,15 +63,15 @@ impl UnicastHandler {
             Err(e) => return Err(e),
         };
 
-        if response.eq(crate::analyzer::NO_SERVICES_REGEX.as_str()) {return Ok(())}
+        if response_listmon.eq(crate::analyzer::NO_SERVICES_REGEX.as_str()) {return Ok(())}
 
         let analyzer = Analyzer::new();
-        let ids = analyzer.get_ids_from_mon(&response);
+        let ids = analyzer.get_ids_from_mon(&response_listmon);
         for id in ids {
-            let message = self.build_request_message(&id);
-            let response = self.send_message(&message)?;
-            let groups = analyzer.get_groups(&response);
-            if groups.contains_key("Id") && groups.contains_key("State") {
+            let message_request = self.builder.build_request_message(&id);
+            let response_request = self.send_message(&message_request)?;
+            let groups = analyzer.get_groups(&response_request);
+            if groups.contains_key("State") {
                 println!("Service ID: {}, Status: {}", groups["Id"], groups["State"]);
             } else {
                 println!("The server response does not contain a service ID or service state.");
