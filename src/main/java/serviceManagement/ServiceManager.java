@@ -3,7 +3,6 @@ package serviceManagement;
 import be.helmo.reseau.analyzer.Analyzer;
 import be.helmo.reseau.interfaces.IAnalyzer;
 import javax.mail.*;
-import java.net.UnknownHostException;
 import java.util.Properties;
 
 import java.util.Map;
@@ -12,6 +11,7 @@ public class ServiceManager {
 
     //checker l'état du service (OK, ALARM, DOWN) et mettre à jour l'état du service
     public ServiceStates checkStatusService(Service service) {
+        System.out.println("Checking service: " + service.url());
         ServiceStates state;
         Properties properties = new Properties();
         properties.put("mail.store.protocol", "imaps");
@@ -28,12 +28,14 @@ public class ServiceManager {
         port = Integer.parseInt(groups.get("Port"));
         username = groups.get("Username");
         password = groups.get("Password");
+        System.out.println("Username: " + username);
+        System.out.println("Password: " + password);
         try {
-            Session emailSession = Session.getDefaultInstance(properties);
-            Store store = emailSession.getStore();
+            Session emailSession = Session.getDefaultInstance(properties,null);
+            Store store = emailSession.getStore("imaps");
 
             long startTime = System.currentTimeMillis();
-            store.connect(host, port, username, password);
+            store.connect(host, port,username + getUsernameCompleted(host), password);
             //createConnection(service.url(), store);
             long endTime = System.currentTimeMillis();
             store.close();
@@ -56,7 +58,28 @@ public class ServiceManager {
         service.setState(state);
         return state;
     }
-    private void createConnection(String url, Store store) {
+
+    private String getUsernameCompleted(String host){
+        String mail = null;
+        switch (host){
+            case "imap-relay.gmail.com":
+                mail = "@gmail.com";
+                break;
+            case "imap-mail.outlook.com":
+                mail = "@outlook.be";
+                break;
+            case "imap.student.helmo.be":
+                mail = "@student.helmo.be";
+                break;
+            case "imap.sjb-liege.org":
+                mail = "@sjb-liege.org";
+                break;
+            default :
+                mail = "@student.helmo.be";
+        }
+        return mail;
+    }
+    /*private void createConnection(String url, Store store) {
         String host = null;
         int port = 0;
         String username = null;
@@ -76,5 +99,5 @@ public class ServiceManager {
         } catch (MessagingException e) {
             e.printStackTrace();
         }
-    }
+    }*/
 }
