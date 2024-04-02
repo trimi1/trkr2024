@@ -73,7 +73,7 @@ lazy_static! {
     static ref PASSWORD_AUTH_REGEX: Regex = Regex::new(&format!(r"(?P<Password>{})((?P<Auth>{}))?", CHARACTER_PASS_REGEX.as_str(), CHARACTER_PASS_REGEX.as_str())).unwrap();
     static ref HOST_REGEX: Regex = Regex::new(&format!(r"({}|\.|_|-){{3,50}}", LETTER_DIGIT_REGEX.as_str())).unwrap();
     static ref PATH_REGEX: Regex = Regex::new(&format!(r"/({}|[.\-_]){{0,100}}", LETTER_DIGIT_REGEX.as_str())).unwrap();
-    pub static ref URL_REGEX: Regex = Regex::new(&format!(r"{}://({}((:{}))??@)?{}({})?{}", PROTOCOL_REGEX.as_str(), USERNAME_REGEX.as_str(), PASSWORD_AUTH_REGEX.as_str(), HOST_REGEX.as_str(), PORT_REGEX.as_str(), PATH_REGEX.as_str())).unwrap();
+    pub static ref URL_REGEX: Regex = Regex::new(&format!(r"(?P<Protocol>{})://((?P<Username>{})(:({}))?@)?{}((:(?P<Port>{}))?){}", PROTOCOL_REGEX.as_str(), USERNAME_REGEX.as_str(), PASSWORD_AUTH_REGEX.as_str(), HOST_REGEX.as_str(), PORT_REGEX.as_str(), PATH_REGEX.as_str())).unwrap();
     //URL_REGEX ne prends pas en compte les url snmp --> A REGLER
     static ref MIN_REGEX: Regex = Regex::new(&format!("{}{{1,8}}", DIGIT_REGEX.as_str())).unwrap();
     static ref MAX_REGEX: Regex = Regex::new(&format!("{}{{1,8}}", DIGIT_REGEX.as_str())).unwrap();
