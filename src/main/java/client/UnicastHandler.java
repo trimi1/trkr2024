@@ -109,7 +109,7 @@ public class UnicastHandler {
             return;
         }
         if (ServicesStates.servicesStates.isEmpty()) {
-            toClient.write("Aucun service n'est actuellement monitoré.");
+            toClient.write("No services are being monitored at the moment.");
             toClient.flush();
         } else {
             toClient.write(Builder.buildMon(ServicesStates.servicesStates.keySet().stream().toList()));
