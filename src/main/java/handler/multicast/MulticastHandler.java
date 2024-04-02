@@ -43,6 +43,7 @@ public class MulticastHandler implements Runnable {
                     byte[] buffer = new byte[500];
                     DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
                     this.socket.receive(packet);
+                    System.out.println("Message multicast recu :");
                     this.addTask(new String(packet.getData(), 0, packet.getLength()), packet.getAddress());
                 } catch (IOException e) {
                     System.out.println("Ex :" + e.getMessage());
@@ -74,6 +75,7 @@ public class MulticastHandler implements Runnable {
         Protocol protocol = optionalProtocol.get();
         int port = Integer.parseInt(groups.get("Port"));
         String type = groups.get("Type");
+        System.out.println("Type : " + type);
 
         UtilsInfo utilsInfo = new UtilsInfo(protocol, sourceAddress, port);
         Task task = type.equalsIgnoreCase("PROBE") ? new ProbeTask(utilsInfo, aes) : new DataTask(utilsInfo, aes);

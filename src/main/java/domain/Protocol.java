@@ -4,6 +4,7 @@ import java.util.Optional;
 
 public enum Protocol {
     HTTPS("https"),
+    IMAP("imap"),
     SNMP("snmp");
 
     private final String label;
