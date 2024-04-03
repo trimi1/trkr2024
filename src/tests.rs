@@ -1,7 +1,42 @@
 #[cfg(test)]
 mod tests {
     use crate::analyzer::Analyzer;
-    
+    use crate::analyzer::URL_REGEX;
+
+    #[test]
+    fn test_get_url_only_https() {
+        let url = "https://www.swilabus.com/trkr1";
+        assert!(URL_REGEX.is_match(url), "URL_REGEX failed to match the URL");
+    }
+
+    #[test]
+    fn test_get_url_only_snmp() {
+        let url = "snmp2!snmp://1amMemb3r0fTe4mSWILA@trkr.swilabus.com:161/1.3.6.1.4.1.2021.11.11.0!10!99999999";
+        assert!(URL_REGEX.is_match(url), "URL_REGEX failed to match the URL");
+    }
+
+    #[test]
+    fn test_get_aurl_matches_snmp() {
+        let analyzer = Analyzer::new();
+        let message = "snmp2!snmp://1amMemb3r0fTe4mSWILA@trkr.swilabus.com:161/1.3.6.1.4.1.2021.11.11.0!10!99999999";
+        let groups = analyzer.get_groups(message);
+
+        assert_eq!(groups.get("Id").unwrap(), "snmp2");
+        assert_eq!(groups.get("Url").unwrap(), "snmp://1amMemb3r0fTe4mSWILA@trkr.swilabus.com:161/1.3.6.1.4.1.2021.11.11.0");
+    }
+
+    #[test]
+    fn test_get_aurl_matches_http() {
+        let analyzer = Analyzer::new();
+        let message = "http3!https://www.swilabus.com/trkr1!402!1700";
+        let groups = analyzer.get_groups(message);
+
+        assert_eq!(groups.get("Id").unwrap(), "http3");
+        assert_eq!(groups.get("Url").unwrap(), "https://www.swilabus.com/trkr1");
+        assert_eq!(groups.get("Min").unwrap(), "402");
+        assert_eq!(groups.get("Max").unwrap(), "1700");
+    }
+
     #[test]
     fn test_get_groups_for_respond_message() {
         let analyzer = Analyzer::new();

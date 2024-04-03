@@ -25,17 +25,17 @@ impl UnicastHandler {
             println!("Message not conform: The message is empty.");
             return Ok(String::from(""));
         }
-
         let analyzer = Analyzer::new();
         let groups = analyzer.get_groups(&message);
         if groups.is_empty() {
             println!("Message not conform: No groups found in the message.");
             return Ok(String::from(""));
         }
-
+        println!("Menu:");
         self.writer.write_all(message.as_bytes()).await?;
+        println!("Menu:");
         self.writer.flush().await?;
-
+        println!("Menu:");
         let mut response = String::new();
         match self.reader.read_line(&mut response).await {
             Ok(_) => {
@@ -46,6 +46,7 @@ impl UnicastHandler {
                 return Err(e);
             }
         }
+        println!("Menu:");
         Ok(response)
     }
     pub async fn list_services(&mut self) -> std::io::Result<()> {
@@ -60,7 +61,6 @@ impl UnicastHandler {
             }
             Err(e) => return Err(e),
         };
-
         if response_listmon.eq(crate::analyzer::NO_SERVICES_REGEX.as_str()) {return Ok(())}
 
         let analyzer = Analyzer::new();
@@ -90,5 +90,4 @@ impl UnicastHandler {
         Ok(())
     }
 }
-
 

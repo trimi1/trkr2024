@@ -49,7 +49,6 @@ async fn main() {
 
     let (reader, writer) = split(stream);
     let mut handler = UnicastHandler::new(writer, reader);
-
     loop {
         match handler.list_services().await {
             Ok(_) => (),
