@@ -29,8 +29,6 @@ public class UnicastHandler {
 
 
     public UnicastHandler(int port) throws IOException {
-        //System.setProperty("javax.net.ssl.keyStore", "src/main/java/star.labo24.swilabus.com.p12");
-        //System.setProperty("javax.net.ssl.keyStorePassword", "labo24");
         this.analyzer = Analyzer.getInstance();
         //this.serverSocket = new ServerSocket(port);
         this.serverSocket = (SSLServerSocket) SSLServerSocketFactory.getDefault().createServerSocket(port);
@@ -49,6 +47,7 @@ public class UnicastHandler {
                 Socket client = this.serverSocket.accept();
                 this.executorService.execute(() ->
                         this.handleClient(client));
+                System.out.println("Connexion client successful: ");
             } catch (IOException e) {
                 System.out.println("Error accepting client connection: " + e.getMessage());
             }
@@ -60,7 +59,8 @@ public class UnicastHandler {
             byte[] buffer = new byte[1024];
             int bytesRead;
             while ((bytesRead = inputStream.read(buffer)) != -1) {
-                String message = new String(buffer, 0, bytesRead);
+                String message = new String(buffer, 0, bytesRead).trim();
+                System.out.print("message client recu "+message);
                 this.analyzeAndRespond(message, new PrintWriter(new OutputStreamWriter(outputStream), true));
             }
         } catch (IOException e) {
