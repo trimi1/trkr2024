@@ -1,9 +1,10 @@
-
+use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, BufWriter};
 use crate::analyzer::Analyzer;
 use crate::builder::Builder;
 use tokio_rustls::client::TlsStream;
 use tokio::net::TcpStream;
+use tokio::time::timeout;
 
 pub struct UnicastHandler {
     builder: Builder,
@@ -31,22 +32,24 @@ impl UnicastHandler {
             println!("Message not conform: No groups found in the message.");
             return Ok(String::from(""));
         }
-        println!("Menu:");
         self.writer.write_all(message.as_bytes()).await?;
-        println!("Menu:");
         self.writer.flush().await?;
-        println!("Menu:");
         let mut response = String::new();
-        match self.reader.read_line(&mut response).await {
-            Ok(_) => {
-                println!("Received from server: {}", response);
-            }
-            Err(e) => {
-                eprintln!("Error while reading from server: {}", e);
-                return Err(e);
+        match timeout(Duration::from_secs(5), self.reader.read_line(&mut response)).await {
+            Ok(result) => match result {
+                Ok(_) => {
+                    println!("Received from server: {}", response);
+                }
+                Err(e) => {
+                    eprintln!("Error while reading from server: {}", e);
+                    return Err(e);
+                }
+            },
+            Err(_) => {
+                println!("No service available.");
+                return Err(std::io::Error::new(std::io::ErrorKind::TimedOut, "No service available"));
             }
         }
-        println!("Menu:");
         Ok(response)
     }
     pub async fn list_services(&mut self) -> std::io::Result<()> {
@@ -86,7 +89,6 @@ impl UnicastHandler {
                 println!("The server response does not contain a service ID or service state.");
             }
         }
-
         Ok(())
     }
 }
