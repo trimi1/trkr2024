@@ -19,9 +19,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class UnicastHandler {
-    private final ServerSocket serverSocket;
+    //private final ServerSocket serverSocket;
 
-    /*private final SSLServerSocket serverSocket;*/
+    private final SSLServerSocket serverSocket;
     private final Analyzer analyzer;
     private final String configFilePath = "src/main/resources/config.json";
     private final ConfigReader configReader;
@@ -29,9 +29,11 @@ public class UnicastHandler {
 
 
     public UnicastHandler(int port) throws IOException {
+        //System.setProperty("javax.net.ssl.keyStore", "src/main/java/star.labo24.swilabus.com.p12");
+        //System.setProperty("javax.net.ssl.keyStorePassword", "labo24");
         this.analyzer = Analyzer.getInstance();
-        this.serverSocket = new ServerSocket(port);
-        /*this.serverSocket = (SSLServerSocket) SSLServerSocketFactory.getDefault().createServerSocket(port);*/
+        //this.serverSocket = new ServerSocket(port);
+        this.serverSocket = (SSLServerSocket) SSLServerSocketFactory.getDefault().createServerSocket(port);
         this.serverSocket.setReuseAddress(true);
         this.configReader = ConfigReader.getInstance();
         this.executorService = Executors.newCachedThreadPool();
