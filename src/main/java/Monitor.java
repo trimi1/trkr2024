@@ -18,8 +18,10 @@ import java.util.concurrent.LinkedBlockingQueue;
 
 public class Monitor {
     public static void main(String[] args) throws IOException {
-        //System.setProperty("javax.net.ssl.keyStore", "src/main/java/star.labo24.swilabus.com.p12");
-        //System.setProperty("javax.net.ssl.keyStorePassword", "labo24");
+
+        System.setProperty("javax.net.ssl.keyStore", "star2.labo24.swilabus.com.p12");
+        System.setProperty("javax.net.ssl.keyStorePassword", "labo24");
+        System.out.printf("Certificate expected here: %s\\%s\n", System.getProperty("user.dir"), System.getProperty("javax.net.ssl.keyStore"));
         Optional<Configuration> optionalConfiguration = ConfigBuilder.Build(args[0]);
         if (optionalConfiguration.isEmpty()) {
             System.out.println("La configuration n'est pas correcte.");

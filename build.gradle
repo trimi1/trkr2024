@@ -26,5 +26,5 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 application {
-    applicationDefaultJvmArgs = ['-Djavax.net.ssl.keyStore=./star.labo24.swilabus.com.p12', '-Djavax.net.ssl.keyStorePassword=labo24']
+    applicationDefaultJvmArgs = ['-Djavax.net.ssl.keyStore=C:\\Users\\2001j\\ReseauxprojetReseaux\\Monitor\\src\\main\\java\\star2.labo24.swilabus.com.p12', '-Djavax.net.ssl.keyStorePassword=labo24']
 }
