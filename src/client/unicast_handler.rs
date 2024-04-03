@@ -1,184 +1,94 @@
-/*use std::net::{TcpListener, TcpStream};
-use std::io::{Read, Write};
-use std::thread;
-use std::sync::{Arc, Mutex};
-use threadpool::ThreadPool;
-use std::io::ErrorKind::WouldBlock;
-use std::time::Duration;
-use std::net::Shutdown;
+
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, BufWriter};
+use crate::analyzer::Analyzer;
 use crate::builder::Builder;
+use tokio_rustls::client::TlsStream;
+use tokio::net::TcpStream;
 
 pub struct UnicastHandler {
-    address: String,
     builder: Builder,
+    writer: BufWriter<tokio::io::WriteHalf<TlsStream<TcpStream>>>,
+    reader: BufReader<tokio::io::ReadHalf<TlsStream<TcpStream>>>,
 }
 
 impl UnicastHandler {
-    pub fn new(ip_address: &str, port: u16) -> Self {
+    pub fn new(writer: tokio::io::WriteHalf<TlsStream<TcpStream>>, reader: tokio::io::ReadHalf<TlsStream<TcpStream>>) -> Self {
         UnicastHandler {
-            address: format!("{}:{}", ip_address, port),
             builder: Builder,
+            writer: BufWriter::new(writer),
+            reader: BufReader::new(reader),
         }
     }
 
-    pub fn get_address(&self) -> String {
-        self.address.clone()
-    }
+    pub async fn send_message(&mut self, message: String) -> std::io::Result<String> {
+        if message.is_empty() {
+            println!("Message not conform: The message is empty.");
+            return Ok(String::from(""));
+        }
 
-    pub fn start_listening(&self) {
-        let address = self.address.clone();
-        let pool = ThreadPool::new(4);
-        let listener = TcpListener::bind(&address).unwrap();
-        listener.set_nonblocking(true).unwrap();
-        for stream in listener.incoming() {
-            match stream {
-                Ok(stream) => {
-                    let stream = Arc::new(Mutex::new(stream));
-                    pool.execute(move || {
-                        let mut stream = stream.lock().unwrap();
-                        match Self::handle_client(&mut *stream) {
-                            Ok(_) => (),
-                            Err(e) => eprintln!("Erreur lors de la gestion du client: {}", e),
-                        }
-                        stream.shutdown(Shutdown::Both).unwrap();
-                    });
-                }
-                Err(ref e) if e.kind() == WouldBlock => {
-                    thread::sleep(Duration::from_millis(100));
-                    continue;
-                }
-                Err(e) => panic!("Erreur lors de l'acceptation de la connexion: {}", e),
+        let analyzer = Analyzer::new();
+        let groups = analyzer.get_groups(&message);
+        if groups.is_empty() {
+            println!("Message not conform: No groups found in the message.");
+            return Ok(String::from(""));
+        }
+
+        self.writer.write_all(message.as_bytes()).await?;
+        self.writer.flush().await?;
+
+        let mut response = String::new();
+        match self.reader.read_line(&mut response).await {
+            Ok(_) => {
+                println!("Received from server: {}", response);
+            }
+            Err(e) => {
+                eprintln!("Error while reading from server: {}", e);
+                return Err(e);
             }
         }
+        Ok(response)
     }
-
-    fn handle_client(stream: &mut TcpStream) -> std::io::Result<()> {
-        let mut buffer = [0; 512];
-        loop {
-            let bytes_read = stream.read(&mut buffer)?;
-            if bytes_read == 0 {
+    pub async fn list_services(&mut self) -> std::io::Result<()> {
+        let message_listmon = self.builder.build_listmon_message();
+        /*self.writer.write_all(message_listmon.as_bytes()).await?;
+        self.writer.flush().await?;*/
+        let response_listmon = match self.send_message(message_listmon).await {
+            Ok(response_listmon) => response_listmon,
+            Err(e) if e.kind() == std::io::ErrorKind::TimedOut => {
+                eprintln!("Error: {}", e);
                 return Ok(());
             }
+            Err(e) => return Err(e),
+        };
 
-            let message = String::from_utf8_lossy(&buffer[..bytes_read]);
-            println!("Message reçu du client: {}", message);
+        if response_listmon.eq(crate::analyzer::NO_SERVICES_REGEX.as_str()) {return Ok(())}
 
-            let response = "Message bien reçu!";
-            stream.write_all(response.as_bytes())?;
-            stream.flush()?;
-        }
-    }
-
-    //SEND MESSAGE
-    pub fn build_newmon_message(&self, augmented_url: &str) -> String {
-        self.builder.build_newmon_message(augmented_url)
-    }
-
-    pub fn build_listmon_message(&self) -> String {
-        self.builder.build_listmon_message()
-    }
-
-    pub fn build_request_message(&self, id: &str) -> String {
-        self.builder.build_request_message(id)
-    }
-
-    pub fn send_message(&self, message: &str) -> std::io::Result<()> {
-        let mut stream = TcpStream::connect(&self.address)?;
-        stream.write_all(message.as_bytes())?;
-        stream.flush()
-    }
-}*/
-
-use std::net::{TcpListener, TcpStream};
-use std::io::{Read, Write};
-use std::thread;
-use crate::builder::Builder;
-
-pub struct UnicastHandler {
-    listen_address: String,
-    sender_address: String,
-    builder: Builder,
-}
-
-impl UnicastHandler {
-    pub fn new(ip_address: &str, listen_port: u16, sender_port: u16) -> Self {
-        UnicastHandler {
-            listen_address: format!("{}:{}", ip_address, listen_port),
-            sender_address: format!("{}:{}", ip_address, sender_port),
-            builder: Builder,
-        }
-    }
-
-    pub fn get_address(&self) -> String {
-        self.listen_address.clone()
-    }
-
-    pub fn start_listening(&self) {
-        let address = self.listen_address.clone();
-        thread::spawn(move || {
-            loop {
-                if let Err(e) = Self::listen_for_messages(&address) {
-                    eprintln!("Erreur lors de l'écoute des messages: {}", e);
-                }
-            }
-        });
-    }
-
-    // RECEIVE MESSAGE
-    fn listen_for_messages(address: &str) -> std::io::Result<()> {
-        let listener = TcpListener::bind(address)?;
-        for stream in listener.incoming() {
-            match stream {
-                Ok(stream) => {
-                    if let Err(err) = Self::handle_client(stream) {
-                        eprintln!("Erreur lors de la gestion du client: {}", err);
-                    }
+        let analyzer = Analyzer::new();
+        let ids = analyzer.get_ids_from_mon(&response_listmon);
+        for id in ids {
+            let message_request = self.builder.build_request_message(&id);
+            self.writer.write_all(message_request.as_bytes()).await?;
+            self.writer.flush().await?;
+            let mut response_request = String::new();
+            match self.reader.read_line(&mut response_request).await {
+                Ok(_) => {
+                    println!("Received from server: {}", response_request);
                 }
                 Err(e) => {
-                    eprintln!("Erreur lors de l'acceptation de la connexion: {}", e);
+                    eprintln!("Error while reading from server: {}", e);
+                    return Err(e);
                 }
             }
+            let groups = analyzer.get_groups(&response_request);
+            if groups.contains_key("State") {
+                println!("Service ID: {}, Status: {}", groups["Id"], groups["State"]);
+            } else {
+                println!("The server response does not contain a service ID or service state.");
+            }
         }
+
         Ok(())
     }
-//    // stop the listening thread
-//    pub fn stop_listening(&self) {
-//        let _ = self.stop_sender.send(());
-//    }
-
-    fn handle_client(mut stream: TcpStream) -> std::io::Result<()> {
-        let mut buffer = [0; 512];
-        loop {
-            let bytes_read = stream.read(&mut buffer)?;
-            if bytes_read == 0 {
-                return Ok(());
-            }
-
-            let message = String::from_utf8_lossy(&buffer[..bytes_read]);
-            println!("Message reçu du client: {}", message);
-
-            let response = "Message bien reçu!";
-            stream.write_all(response.as_bytes())?;
-            stream.flush()?;
-        }
-    }
-
-    //SEND MESSAGE
-    pub fn build_newmon_message(&self, augmented_url: &str) -> String {
-        self.builder.build_newmon_message(augmented_url)
-    }
-
-    pub fn build_listmon_message(&self) -> String {
-        self.builder.build_listmon_message()
-    }
-
-    pub fn build_request_message(&self, id: &str) -> String {
-        self.builder.build_request_message(id)
-    }
-
-    pub fn send_message(&self, message: &str) -> std::io::Result<()> {
-        let mut stream = TcpStream::connect(&self.sender_address)?;
-        stream.write_all(message.as_bytes())?;
-        stream.flush()
-    }
 }
+
+
