@@ -65,7 +65,6 @@ impl UnicastHandler {
             Err(e) => return Err(e),
         };
         if response_listmon.eq(crate::analyzer::NO_SERVICES_REGEX.as_str()) {return Ok(())}
-
         let analyzer = Analyzer::new();
         let ids = analyzer.get_ids_from_mon(&response_listmon);
         for id in ids {
