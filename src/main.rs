@@ -20,11 +20,10 @@ async fn main() {
     let mut root_cert_store = RootCertStore::empty();
     let main_certificate = fs::read("src/certificates/certificateG1TLS.der")
         .expect("Unable to access the main certificateG1TLS").into();
-    //let main_certificate = Certificate(main_certificate);
 
     let intermediate_certificate = fs::read("src/certificates/intermediateG21TLS.der")
         .expect("Unable to access the intermediate intermediateG21").into();
-    //let intermediate_certificate = Certificate(intermediate_certificate);
+
     root_cert_store.add(main_certificate)
         .expect("Unable to parse the main certificate");
 
@@ -40,7 +39,6 @@ async fn main() {
         .await
         .expect("Tcp connection failed.");
 
-    // The TlsStream is simply a layer around the TcpStream to use TLS instead of plaintext
     let server_name = "Nougat.labo24.swilabus.com".try_into().unwrap();
     let stream = connector
         .connect(server_name, stream)
