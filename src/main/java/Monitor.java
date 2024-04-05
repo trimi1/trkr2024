@@ -1,6 +1,7 @@
 import Secutity.AES;
 import client.UnicastHandler;
 import config.ConfigBuilder;
+import config.ConfigWriter;
 import config.Configuration;
 import handler.multicast.MulticastHandler;
 import handler.task.Task;
@@ -46,5 +47,6 @@ public class Monitor {
                 System.out.println("IP Address: " + inetAddress.getHostAddress() + " Port : " + configuration.clientPort());
             }
         }
+        ConfigWriter.clearAurls("src/main/resources/config.json");
     }
 }

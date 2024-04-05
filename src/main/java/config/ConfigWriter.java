@@ -18,4 +18,15 @@ public class ConfigWriter {
             throw new IOException(e.getMessage());
         }
     }
+
+    public static void clearAurls(String filePath) throws IOException {
+        ObjectMapper objectMapper = new ObjectMapper();
+        try {
+            JsonNode jsonNode = objectMapper.readTree(new File(filePath));
+            ((ObjectNode) jsonNode.get("probes")).removeAll();
+            objectMapper.writeValue(new File(filePath), jsonNode);
+        } catch (IOException e) {
+            throw new IOException(e.getMessage());
+        }
+    }
 }
