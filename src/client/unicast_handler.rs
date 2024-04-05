@@ -46,7 +46,6 @@ impl UnicastHandler {
                 }
             },
             Err(_) => {
-                println!("No service available.");
                 return Err(std::io::Error::new(std::io::ErrorKind::TimedOut, "No service available"));
             }
         }
