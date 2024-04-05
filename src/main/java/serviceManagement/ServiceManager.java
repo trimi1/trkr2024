@@ -60,23 +60,12 @@ public class ServiceManager {
     }
 
     private String getUsernameCompleted(String host){
-        String mail = null;
-        switch (host){
-            case "imap-relay.gmail.com":
-                mail = "@gmail.com";
-                break;
-            case "imap-mail.outlook.com":
-                mail = "@outlook.be";
-                break;
-            case "imap.student.helmo.be":
-                mail = "@student.helmo.be";
-                break;
-            case "imap.sjb-liege.org":
-                mail = "@sjb-liege.org";
-                break;
-            default :
-                mail = "@student.helmo.be";
-        }
+        String mail = switch (host) {
+            case "imap-mail.outlook.com" -> "@outlook.be";
+            case "imap.student.helmo.be" -> "@student.helmo.be";
+            case "imap.sjb-liege.org" -> "@sjb-liege.org";
+            default -> "@gmail.com";
+        };
         return mail;
     }
     /*private void createConnection(String url, Store store) {

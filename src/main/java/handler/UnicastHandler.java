@@ -23,11 +23,11 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public class UnicastReceiver implements Runnable {
+public class UnicastHandler implements Runnable {
     private final ServerSocket socket;
     private final Configuration config;
 
-    public UnicastReceiver(int unicastPort, Configuration config) throws IOException {
+    public UnicastHandler(int unicastPort, Configuration config) throws IOException {
         this.socket = new ServerSocket(unicastPort);
         this.config = config;
         startThread();
@@ -67,7 +67,6 @@ public class UnicastReceiver implements Runnable {
                 Services.setFrequency(frequency);
                 String aurlgroup = groups.get("Aurls");
                 ajoutAurlService(aurlgroup);
-                System.out.println("Service : " + Services.getService("imap1").url());
             } else if (groups.get("Type").equals("STATUSOF")) {
                 System.out.println("StatusOf message received");
                 String id = groups.get("Id");

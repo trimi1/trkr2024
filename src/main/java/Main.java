@@ -1,23 +1,21 @@
 import config.ConfigReader;
 import config.Configuration;
+import handler.MulticastHandler;
 import handler.ServiceCheckerThread;
-import handler.MulticastSender;
-import handler.UnicastReceiver;
+import handler.UnicastHandler;
 
 import java.io.IOException;
-import java.security.NoSuchAlgorithmException;
 
 public class Main {
-    public static void main(String[] args) throws IOException, NoSuchAlgorithmException {
+    public static void main(String[] args) throws IOException {
+        Configuration config = ConfigReader.getConfig(args[0]);
 
-        Configuration config = ConfigReader.getConfig(args[0]);// Lecture du fichier de configuration
-
-        var multicastSending = new MulticastSender(config.multicastAddress(), config.multicastDelay(), config.multicastPort(), config.multicastInterface(), config.protocol(), config.unicastPort());
+        var multicastSending = new MulticastHandler(config.multicastAddress(), config.multicastDelay(), config.multicastPort(), config.multicastInterface(), config.protocol(), config.unicastPort());
         multicastSending.startThread();
+        var unicastHandler = new UnicastHandler(config.unicastPort(), config);
+        unicastHandler.startThread();
 
-        UnicastReceiver lecteurNotifMD = new UnicastReceiver(config.unicastPort(), config);
-
-        ServiceCheckerThread serviceChecker = new ServiceCheckerThread(multicastSending);
-
+        var serviceHandler = new ServiceCheckerThread(multicastSending);
+        serviceHandler.startThread();
     }
 }
