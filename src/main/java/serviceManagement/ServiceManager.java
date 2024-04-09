@@ -8,19 +8,19 @@ import java.util.Properties;
 import java.util.Map;
 
 public class ServiceManager {
+    private static final boolean COUNTER_MAIL = true;
+    private static final boolean COUNTER_CONNECTION_TIME = true;
 
     //checker l'état du service (OK, ALARM, DOWN) et mettre à jour l'état du service
     public ServiceStates checkStatusService(Service service) {
-        System.out.println("Checking service: " + service.url());
-        ServiceStates state;
-        Properties properties = new Properties();
-        properties.put("mail.store.protocol", "imaps");
-        properties.put("mail.imap.connectiontimeout", service.min());
-        properties.put("mail.imap.timeout", service.max());
         String host = null;
         int port = 0;
         String username = null;
         String password = null;
+        ServiceStates state;
+        System.out.println("Checking service: " + service.url());
+
+        Properties properties = getProperties(service);
 
         IAnalyzer analyzer = Analyzer.getInstance();
         Map<String, String> groups = analyzer.getGroups(service.url());
@@ -28,24 +28,27 @@ public class ServiceManager {
         port = Integer.parseInt(groups.get("Port"));
         username = groups.get("Username");
         password = groups.get("Password");
-        System.out.println("Username: " + username);
-        System.out.println("Password: " + password);
         try {
-            Session emailSession = Session.getDefaultInstance(properties,null);
+            Session emailSession = Session.getDefaultInstance(properties, null);
             Store store = emailSession.getStore("imaps");
-
-            long startTime = System.currentTimeMillis();
-            store.connect(host, port,username + getUsernameCompleted(host), password);
-            //createConnection(service.url(), store);
-            long endTime = System.currentTimeMillis();
-            store.close();
-
-
-            long connectionTime = endTime - startTime;
-            if (connectionTime < service.min() || connectionTime > service.max()) {
-                state = ServiceStates.ALARM;
-            } else {
-                state = ServiceStates.OK;
+            if (COUNTER_MAIL) {
+                store.connect(host, port, username + getUsernameCompleted(host), password);
+                if (!nbMailValid(0, 10, store)) {
+                    state = ServiceStates.ALARM;
+                } else {
+                    state = ServiceStates.OK;
+                }
+            } else if (COUNTER_CONNECTION_TIME) {
+                long startTime = System.currentTimeMillis();
+                store.connect(host, port, username + getUsernameCompleted(host), password);
+                long endTime = System.currentTimeMillis();
+                store.close();
+                long connectionTime = endTime - startTime;
+                if (connectionTime < service.min() || connectionTime > service.max()) {
+                    state = ServiceStates.ALARM;
+                } else {
+                    state = ServiceStates.OK;
+                }
             }
         } catch (NoSuchProviderException e) {
             e.printStackTrace();
@@ -59,34 +62,34 @@ public class ServiceManager {
         return state;
     }
 
+    private static Properties getProperties(Service service) {
+        Properties properties = new Properties();
+        properties.put("mail.store.protocol", "imaps");
+        properties.put("mail.imap.connectiontimeout", service.min());
+        properties.put("mail.imap.timeout", service.max());
+        return properties;
+    }
+
     private String getUsernameCompleted(String host){
-        String mail = switch (host) {
+        return switch (host) {
             case "imap-mail.outlook.com" -> "@outlook.be";
             case "imap.student.helmo.be" -> "@student.helmo.be";
             case "imap.sjb-liege.org" -> "@sjb-liege.org";
             default -> "@gmail.com";
         };
-        return mail;
     }
-    /*private void createConnection(String url, Store store) {
-        String host = null;
-        int port = 0;
-        String username = null;
-        String password = null;
-
-        IAnalyzer analyzer = Analyzer.getInstance();
-        Map<String, String> groups = analyzer.getGroups(url);
-        host = groups.get("Host");
-        port = Integer.parseInt(groups.get("Port"));
-        username = groups.get("Username");
-        password = groups.get("Password");
-        try {
-            store.connect(host, port, username, password);
-            store.close();
-        } catch (NoSuchProviderException e) {
-            e.printStackTrace();
-        } catch (MessagingException e) {
+    private boolean nbMailValid(int min, int max, Store store) throws MessagingException {
+        return mailCounter(store) >= min && mailCounter(store) <= max;
+    }
+    private int mailCounter(Store store) throws MessagingException {
+        int nbMail = 0;
+        try{
+            Folder mail = store.getFolder("INBOX");
+            mail.open(Folder.READ_ONLY);
+            mail.close();
+        }catch (MessagingException e){
             e.printStackTrace();
         }
-    }*/
+        return nbMail;
+    }
 }
