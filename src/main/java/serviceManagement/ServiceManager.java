@@ -8,7 +8,7 @@ import java.util.Properties;
 import java.util.Map;
 
 public class ServiceManager {
-    private static final boolean COUNTER_MAIL = true;
+    private static final boolean COUNTER_MAIL = false;
     private static final boolean COUNTER_CONNECTION_TIME = true;
 
     //checker l'état du service (OK, ALARM, DOWN) et mettre à jour l'état du service

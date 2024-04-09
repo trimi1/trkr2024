@@ -1,7 +1,6 @@
 Probe Imap :
 tester nb mail posséder
 "imap2": "imap2!imap://massque:vaaf4914@massque@imap.sjb-liege.org:993/!10!5000"
-"imap2": "imap2!imap://j.dengis:Juhellienmo08*@student.helmo.be:993/!10!5000"
 "imap2": "imap2!imap://2001samyi:Sagmymail08@imap.gmail.com:993/!0!10000"
 "imap2": "imap2!imap://2024Reseau:SwinnenReseau@imap.gmail.com:993/!0!10000"   - @gmail.com
 "imap2": "imap2!imap://reseau2024:SwinnenReseau@imap-mail.outlook.com:993/!0!10000"   - @outlook.be
