@@ -4,6 +4,8 @@ import be.helmo.reseau.analyzer.Analyzer;
 import be.helmo.reseau.builder.Builder;
 import be.helmo.reseau.interfaces.IAnalyzer;
 import config.Configuration;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import security.AES;
 import security.IAES;
 import serviceManagement.ServiceStates;
@@ -24,6 +26,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class UnicastHandler implements Runnable {
+    private static final Logger LOGGER = LoggerFactory.getLogger(UnicastHandler.class);
     private final ServerSocket socket;
     private final Configuration config;
 
@@ -33,47 +36,88 @@ public class UnicastHandler implements Runnable {
         startThread();
     }
 
+
     public void run() {
         while (true) {
             try(Socket monitorDaemonSocket = socket.accept();
                 InputStream inputStream = monitorDaemonSocket.getInputStream();
                 OutputStream outputStream = monitorDaemonSocket.getOutputStream()) {
-                while (true) {
-                    System.out.println("**UnicastReceiver - MESSAGE RECEIVED : ");
-                    byte[] messageBytes;
-                    byte[] buffer = new byte[1024];
-                    int bytesRead = inputStream.read(buffer);
-                    if (bytesRead == -1) {
-                        break; // End of stream has been reached
-                    }
-                    messageBytes = new byte[bytesRead];
-                    System.arraycopy(buffer, 0, messageBytes, 0, bytesRead);
-                    System.out.println("Message reçu : " + decryptMesssage(messageBytes));
-                    analyzeMessage(messageBytes, outputStream);
-                }
+                processIncomingMessages(inputStream, outputStream);
             } catch (Exception e) {
-                e.printStackTrace();
+                LOGGER.error("Error in UnicastHandler", e);
             }
         }
     }
-    private void analyzeMessage(byte[] buffer, OutputStream outputStream) throws Exception {
-        IAnalyzer analyzer = Analyzer.getInstance();
-        String messageSecret = decryptMesssage(buffer);
-        Map<String, String> groups = analyzer.getGroups(messageSecret);
+    private void processIncomingMessages(InputStream inputStream, OutputStream outputStream) throws Exception {
+        while (true) {
+            byte[] messageBytes = readMessage(inputStream);
+            if (messageBytes == null) {
+                break;
+            }
+            analyzeAndRespondToMessage(messageBytes, outputStream);
+        }
+    }
+    private void handleMessageType(Map<String, String> groups, OutputStream outputStream) throws Exception {
+        String messageType = groups.get("Type");
+        switch (messageType) {
+            case "SETUP":
+                handleSetupMessage(groups);
+                break;
+            case "STATUSOF":
+                handleStatusOfMessage(groups, outputStream);
+                break;
+            default:
+                LOGGER.warn("Unknown message type: " + messageType);
+                break;
+        }
+    }
+    private void handleSetupMessage(Map<String, String> groups) {
+        LOGGER.info("Setup message received");
+        int frequency = Integer.parseInt(groups.get("Frequency"));
+        Services.setFrequency(frequency);
+        String aurlgroup = groups.get("Aurls");
+        ajoutAurlService(aurlgroup);
+    }
+    private void handleStatusOfMessage(Map<String, String> groups, OutputStream outputStream) throws Exception {
+        LOGGER.info("StatusOf message received");
+        String id = groups.get("Id");
+        sendStatusRespond(id, Services.getService(id).getState(), outputStream);
+    }
+    private void analyzeAndRespondToMessage(byte[] messageBytes, OutputStream outputStream) throws Exception {
+        String messageSecret = decryptMesssage(messageBytes);
+        Map<String, String> groups = Analyzer.getInstance().getGroups(messageSecret);
         if (!groups.isEmpty()) {
-            if (groups.get("Type").equals("SETUP")) {
-                System.out.println("Setup message received");
-                int frequency = Integer.parseInt(groups.get("Frequency"));
-                Services.setFrequency(frequency);
-                String aurlgroup = groups.get("Aurls");
-                ajoutAurlService(aurlgroup);
-            } else if (groups.get("Type").equals("STATUSOF")) {
-                System.out.println("StatusOf message received");
-                String id = groups.get("Id");
-                sendStatusRespond(id, Services.getService(id).getState(), outputStream);
-            }
+            handleMessageType(groups, outputStream);
         }
     }
+    private byte[] readMessage(InputStream inputStream) throws IOException {
+        byte[] buffer = new byte[1024];
+        int bytesRead = inputStream.read(buffer);
+        if (bytesRead == -1) {
+            return null;
+        }
+        byte[] messageBytes = new byte[bytesRead];
+        System.arraycopy(buffer, 0, messageBytes, 0, bytesRead);
+        return messageBytes;
+    }
+//    private void analyzeMessage(byte[] buffer, OutputStream outputStream) throws Exception {
+//        IAnalyzer analyzer = Analyzer.getInstance();
+//        String messageSecret = decryptMesssage(buffer);
+//        Map<String, String> groups = analyzer.getGroups(messageSecret);
+//        if (!groups.isEmpty()) {
+//            if (groups.get("Type").equals("SETUP")) {
+//                System.out.println("Setup message received");
+//                int frequency = Integer.parseInt(groups.get("Frequency"));
+//                Services.setFrequency(frequency);
+//                String aurlgroup = groups.get("Aurls");
+//                ajoutAurlService(aurlgroup);
+//            } else if (groups.get("Type").equals("STATUSOF")) {
+//                System.out.println("StatusOf message received");
+//                String id = groups.get("Id");
+//                sendStatusRespond(id, Services.getService(id).getState(), outputStream);
+//            }
+//        }
+//    }
     private void ajoutAurlService(String aurl) {
         Pattern pattern = Pattern.compile(Analyzer.AUGMENTED_URL_REGEX);
         Matcher matcher = pattern.matcher(aurl);
