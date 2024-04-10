@@ -100,24 +100,7 @@ public class UnicastHandler implements Runnable {
         System.arraycopy(buffer, 0, messageBytes, 0, bytesRead);
         return messageBytes;
     }
-//    private void analyzeMessage(byte[] buffer, OutputStream outputStream) throws Exception {
-//        IAnalyzer analyzer = Analyzer.getInstance();
-//        String messageSecret = decryptMesssage(buffer);
-//        Map<String, String> groups = analyzer.getGroups(messageSecret);
-//        if (!groups.isEmpty()) {
-//            if (groups.get("Type").equals("SETUP")) {
-//                System.out.println("Setup message received");
-//                int frequency = Integer.parseInt(groups.get("Frequency"));
-//                Services.setFrequency(frequency);
-//                String aurlgroup = groups.get("Aurls");
-//                ajoutAurlService(aurlgroup);
-//            } else if (groups.get("Type").equals("STATUSOF")) {
-//                System.out.println("StatusOf message received");
-//                String id = groups.get("Id");
-//                sendStatusRespond(id, Services.getService(id).getState(), outputStream);
-//            }
-//        }
-//    }
+
     private void ajoutAurlService(String aurl) {
         Pattern pattern = Pattern.compile(Analyzer.AUGMENTED_URL_REGEX);
         Matcher matcher = pattern.matcher(aurl);
