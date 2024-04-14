@@ -39,8 +39,7 @@ cd ProbeImap
 Compilez et exécutez le programme en utilisant Gradle :
 
 ```bash
-gradle build
-java -jar build/libs/ProbeImap.jar
+./gradlew run --args='src/main/resources/configProbes.json'
 ```
 
 ## <ins>Utilisation</ins>
