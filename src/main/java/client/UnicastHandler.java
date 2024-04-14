@@ -23,15 +23,16 @@ public class UnicastHandler {
 
     private final SSLServerSocket serverSocket;
     private final Analyzer analyzer;
-    private final String configFilePath = "src/main/resources/config.json";
+    private final String configFilePath;
     private final ConfigReader configReader;
     private final ExecutorService executorService;
 
 
-    public UnicastHandler(int port) throws IOException {
+    public UnicastHandler(int port, String configFilePath) throws IOException {
         this.analyzer = Analyzer.getInstance();
         //this.serverSocket = new ServerSocket(port);
         this.serverSocket = (SSLServerSocket) SSLServerSocketFactory.getDefault().createServerSocket(port);
+        this.configFilePath = configFilePath;
         this.serverSocket.setReuseAddress(true);
         this.configReader = ConfigReader.getInstance();
         this.executorService = Executors.newCachedThreadPool();

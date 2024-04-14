@@ -15,28 +15,27 @@ import java.util.stream.Collectors;
 public class ProbeTask implements Task {
     private final UtilsInfo utilsInfo;
     private final ConfigReader configReader;
-
     private final AES aes;
+    private final String configFilePath;
 
-    public ProbeTask(UtilsInfo utilsInfo, AES aes) {
+    public ProbeTask(UtilsInfo utilsInfo, AES aes, String configFilePath) {
         this.utilsInfo = utilsInfo;
         this.configReader = ConfigReader.getInstance();
         this.aes = aes;
+        this.configFilePath = configFilePath;
     }
 
     @Override
     public void execute() {
-        String configPath = "src/main/resources/config.json";
         String protocol = this.utilsInfo.protocol().getLabel().substring(0, 4).toLowerCase();
 
-        Optional<List<Service>> services = this.configReader.getServicesForProtocol(configPath, protocol);
+        Optional<List<Service>> services = this.configReader.getServicesForProtocol(this.configFilePath, protocol);
         services.ifPresent(this::processServices);
     }
 
     private void processServices(List<Service> services) {
-        String configPath = "src/main/resources/config.json";
         String protocol = this.utilsInfo.protocol().getLabel().substring(0, 4).toLowerCase();
-        String message = Builder.buildSetup(this.configReader.getDelayForProtocol(configPath, protocol).get(), services.stream().map(Service::aurl).collect(Collectors.toList()));
+        String message = Builder.buildSetup(this.configReader.getDelayForProtocol(this.configFilePath, protocol).get(), services.stream().map(Service::aurl).collect(Collectors.toList()));
         try (Socket unicastSocket = new Socket(this.utilsInfo.address().getHostAddress(), this.utilsInfo.port());
              OutputStream out = unicastSocket.getOutputStream()) {
             byte[] encryptedMessage = this.aes.encrypt(message);

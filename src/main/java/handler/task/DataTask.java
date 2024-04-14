@@ -22,12 +22,14 @@ public class DataTask implements Task {
     private final ConfigReader configReader;
     private final IAnalyzer analyzer;
     private final AES aes;
+    private final String configFilePath;
 
-    public DataTask(UtilsInfo unicastInfo, AES aes) {
+    public DataTask(UtilsInfo unicastInfo, AES aes, String configFilePath) {
         this.utilsInfo = unicastInfo;
         this.configReader = ConfigReader.getInstance();
         this.analyzer = Analyzer.getInstance();
         this.aes = aes;
+        this.configFilePath = configFilePath;
     }
 
     @Override
@@ -37,7 +39,7 @@ public class DataTask implements Task {
                  OutputStream out = unicastSocket.getOutputStream();
                  InputStream in = unicastSocket.getInputStream()) {
                 System.out.println("New Services received");
-                this.configReader.getServicesId("src/main/resources/config.json", this.utilsInfo.protocol().getLabel().substring(0, 4).toLowerCase()).ifPresent(serviceIds -> {
+                this.configReader.getServicesId(this.configFilePath, this.utilsInfo.protocol().getLabel().substring(0, 4).toLowerCase()).ifPresent(serviceIds -> {
                     for (String serviceId : serviceIds) {
                         try {
                             byte[] encryptedMessage = this.aes.encrypt(Builder.buildStatusOf(serviceId));

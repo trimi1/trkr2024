@@ -21,10 +21,10 @@ public class MulticastHandler implements Runnable {
     private final InetSocketAddress groupAddress;
     private final NetworkInterface networkInterface;
     private final IAnalyzer analyzer;
-
+    private final String configFilePath;
     private final AES aes;
 
-    public MulticastHandler(BlockingQueue<Task> tasks, String multicastAddress, int multicastPort, String multicastInterface, AES aes) throws IOException {
+    public MulticastHandler(BlockingQueue<Task> tasks, String multicastAddress, int multicastPort, String multicastInterface, String configFilePath, AES aes) throws IOException {
         this.tasks = tasks;
         this.groupAddress = new InetSocketAddress(multicastAddress, multicastPort);
         this.networkInterface = NetworkInterface.getByName(multicastInterface);
@@ -32,6 +32,7 @@ public class MulticastHandler implements Runnable {
         this.socket.setNetworkInterface(this.networkInterface);
         this.socket.joinGroup(groupAddress, this.networkInterface);
         this.analyzer = Analyzer.getInstance();
+        this.configFilePath = configFilePath;
         this.aes = aes;
     }
 
@@ -78,7 +79,7 @@ public class MulticastHandler implements Runnable {
         System.out.println("Type : " + type);
 
         UtilsInfo utilsInfo = new UtilsInfo(protocol, sourceAddress, port);
-        Task task = type.equalsIgnoreCase("PROBE") ? new ProbeTask(utilsInfo, aes) : new DataTask(utilsInfo, aes);
+        Task task = type.equalsIgnoreCase("PROBE") ? new ProbeTask(utilsInfo, aes, this.configFilePath) : new DataTask(utilsInfo, aes, this.configFilePath);
         this.tasks.add(task);
     }
 }

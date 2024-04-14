@@ -30,11 +30,11 @@ public class Monitor {
         }
 
         var configuration = optionalConfiguration.get();
-        var unicastHandler = new UnicastHandler(configuration.clientPort());
+        var unicastHandler = new UnicastHandler(configuration.clientPort(), args[0]);
         unicastHandler.startListening();
 
         BlockingQueue<Task> tasks = new LinkedBlockingQueue<>();
-        var multicastHandler = new MulticastHandler(tasks, configuration.multicastAddress(), configuration.multicastPort(), configuration.multicastInterface(), new AES(configuration.aesKey()));
+        var multicastHandler = new MulticastHandler(tasks, configuration.multicastAddress(), configuration.multicastPort(), configuration.multicastInterface(), args[0], new AES(configuration.aesKey()));
         new Thread(multicastHandler).start();
 
         var worker = new Worker(tasks);
@@ -47,6 +47,6 @@ public class Monitor {
                 System.out.println("IP Address: " + inetAddress.getHostAddress() + " Port : " + configuration.clientPort());
             }
         }
-        ConfigWriter.clearAurls("src/main/resources/config.json");
+        ConfigWriter.clearAurls(args[0]);
     }
 }
