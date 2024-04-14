@@ -16,7 +16,6 @@ use crate::client::unicast_handler::UnicastHandler;
 
 #[tokio::main]
 async fn main() {
-    // Ask the user for the server address and port
     print!("Indiquez l'adresse serveur et le port (format: address:port): ");
     io::stdout().flush().unwrap();
     let mut server_address = String::new();
