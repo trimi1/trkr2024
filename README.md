@@ -57,4 +57,4 @@ Pour lancer le projet :
   ./gradlew run
 ```
 
-Lors du lancement du Monitor Daemon, celui-ci vous fournira une adresse IP et un port. Vous devrez transmettre ces informations au client afin de permettre la communication entre eux (voir [ReadMe du client](https://github.com/SxYxuse/client/blob/main/ReadMe.md#pr%C3%A9requis](https://github.com/SxYxuse/client?tab=readme-ov-file#pr%C3%A9requis) pour plus de détail).
+Lors du lancement du Monitor Daemon, celui-ci vous fournira une adresse IP et un port. Vous devrez transmettre ces informations au client afin de permettre la communication entre eux (voir [ReadMe du client](https://github.com/SxYxuse/client?tab=readme-ov-file#pr%C3%A9requis) pour plus de détail).
