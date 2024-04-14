@@ -23,7 +23,7 @@ La version de `rustc` utilisée est la 1.76.0.
 
 Ces dépendances peuvent ne pas être disponibles sur Windows, auquel cas vous devrez installer les extensions suivantes :
 - [CMake](https://cmake.org/download/)
-- [LLVM-17.0.6-win64.exe](https://github.com/llvm/llvm-project/releases/tag/llvmorg-17.0.6)
+- [LLVM-17.0.6-win64.exe]([https://github.com/llvm/llvm-project/releases/tag/llvmorg-17.0.6](https://github.com/llvm/llvm-project/releases/tag/llvmorg-17.0.6#:~:text=LLVM%2D17.0.6%2Dwin64.exe))
 - [NASM 2.16.01 for Windows 64-bit](https://www.nasm.us/pub/nasm/releasebuilds/2.16.01/win64/)
 
 (Note : Un membre du groupe utilisant Linux n'a pas eu besoin d'installer ces extensions.)
