@@ -43,3 +43,4 @@ imap2!imap://reseau2024:SwinnenReseau@imap-mail.outlook.com:993/!0!10000
 
 3. couper la connexion du client et quitter.
 
+La version executable se trouve dans le dossier target/release
