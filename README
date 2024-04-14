@@ -1,47 +1,50 @@
-## Prerequisites
-Le monitor doit être démarré avant de lancer le client, sinon aucune connexion ne se fera et le programme s'arrêtera
-L'adresse à entrer au début du programme est Nougat.labo24.swilabus.com:60001
+# Client
 
-## Compilation and Running
-Les commandes utilisées sont cargo build et cargo run sans argument
+## Prérequis
+Avant de lancer le client, assurez-vous que le moniteur est démarré. Sinon, aucune connexion ne sera établie et le programme s'arrêtera. L'adresse à utiliser au début du programme est `Nougat.labo24.swilabus.com:60001`.
+
+## Compilation et Exécution
+Les commandes de compilation et d'exécution sont respectivement `cargo build` et `cargo run` sans aucun argument.
 
 ## Version
-La version de rustc utilisée est la 1.76.0
+La version de `rustc` utilisée est la 1.76.0.
 
-## Dependencies
-Les dépendances pour le projet sont
-lazy_static = "1.4.0"
-regex = "1.10.3"
-threadpool = "1.8.1"
+## Dépendances
+### Dépendances du Projet
+- `lazy_static = "1.4.0"`
+- `regex = "1.10.3"`
+- `threadpool = "1.8.1"`
 
-Les dépendances utilisées pour le tls sont
-tokio-rustls = "0.26.0"
-webpki = "0.22.4"
-rustls = "0.23.4"
-tokio = { version = "1", features = ["full"]}
+### Dépendances pour TLS
+- `tokio-rustls = "0.26.0"`
+- `webpki = "0.22.4"`
+- `rustls = "0.23.4"`
+- `tokio = { version = "1", features = ["full"]}`
 
-ceux-ci peuvent être indisponible sur windows et il faudra installer des extensions.
-https://cmake.org/download/
-https://github.com/llvm/llvm-project/releases/tag/llvmorg-17.0.6 ( le LLVM-17.0.6-win64.exe)
-https://www.nasm.us/pub/nasm/releasebuilds/2.16.01/win64/
-(Un membre du groupe utilisant linux n'a pas eu besoin d'installer ces extensions)
+Ces dépendances peuvent ne pas être disponibles sur Windows, auquel cas vous devrez installer les extensions suivantes :
+- [CMake](https://cmake.org/download/)
+- [LLVM-17.0.6-win64.exe](https://github.com/llvm/llvm-project/releases/tag/llvmorg-17.0.6)
+- [NASM 2.16.01 for Windows 64-bit](https://www.nasm.us/pub/nasm/releasebuilds/2.16.01/win64/)
 
-## Hosts
-'ipAdresseMonitor nougat.labo24.swilabus.com' devra être ajouté à votre fichier hosts
+(Note : Un membre du groupe utilisant Linux n'a pas eu besoin d'installer ces extensions.)
 
-## Project usage
-entrez 1, 2 ou 3 en réponse au menu selon ce que vous souhaitez faire
+## Hôtes
+Ajoutez la ligne `'ipAdresseMonitor nougat.labo24.swilabus.com'` à votre fichier hosts.
 
-1. Pour ajouter un service il faudra l'écrire sous la forme :
-```"id!protocol://(username)(:password#authentfication@)host(:Port)/(object Oid)!borneInf!borneSup"
+## Utilisation du Projet
+Choisissez l'une des options suivantes dans le menu :
 
-Par exemple :
-snmp1!snmp://superswila:TeamG0D$wila#iLikeGodSWILA2024@v3.swi.la:6161/1.3.6.1.4.1.2021.4.11.0!10000!99999999
-http1!https://www.swilabus.com/!200!1500
-imap2!imap://reseau2024:SwinnenReseau@imap-mail.outlook.com:993/!0!10000
+1. **Ajouter un Service :** Pour ajouter un service, utilisez le format suivant :
+   ```
+   "id!protocol://(username)(:password#authentication@)host(:Port)/(object Oid)!borneInf!borneSup"
+   ```
+   Par exemple :
+   - `snmp1!snmp://superswila:TeamG0D$wila#iLikeGodSWILA2024@v3.swi.la:6161/1.3.6.1.4.1.2021.4.11.0!10000!99999999`
+   - `http1!https://www.swilabus.com/!200!1500`
+   - `imap2!imap://reseau2024:SwinnenReseau@imap-mail.outlook.com:993/!0!10000`
 
-2. refresh montrera l'état de tous les services ajoutés.
+2. **Actualiser :** Affiche l'état de tous les services ajoutés.
 
-3. couper la connexion du client et quitter.
+3. **Déconnexion et Quitter :** Met fin à la connexion du client et quitte le programme.
 
-La version executable se trouve dans le dossier target/release
+La version exécutable se trouve dans le dossier `target/release`.
