@@ -4,7 +4,9 @@
 Avant de lancer le client, assurez-vous que le moniteur est démarré. Sinon, aucune connexion ne sera établie et le programme s'arrêtera. L'adresse à utiliser au début du programme est `Nougat.labo24.swilabus.com:60001`.
 
 ## Compilation et Exécution
-Les commandes de compilation et d'exécution sont respectivement `cargo build` et `cargo run` sans aucun argument.
+**Pour une exécution simplifiée, le projet peut être exécuté simplement en exécutant le fichier `.exe` qui se trouve à la racine du projet.**
+
+Sinon, les commandes de compilation et d'exécution sont respectivement `cargo build` et `cargo run` sans aucun argument.
 
 ## Version
 La version de `rustc` utilisée est la 1.76.0.
