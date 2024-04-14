@@ -34,9 +34,14 @@ Accédez au répertoire du projet en utilisant la commande suivante :
 cd ProbeImap
 ```
 
-### Étape 3 : Exécuter le programme
+### Étape 3 : Compiler et exécuter le programme
 
-Exécutez le programme en double-cliquant sur le fichier exécutable `.exe`.
+Compilez et exécutez le programme en utilisant Gradle :
+
+```bash
+gradle build
+java -jar build/libs/ProbeImap.jar
+```
 
 ## <ins>Utilisation</ins>
 
