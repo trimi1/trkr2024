@@ -16,6 +16,12 @@ use crate::client::unicast_handler::UnicastHandler;
 
 #[tokio::main]
 async fn main() {
+    // Ask the user for the server address and port
+    print!("Indiquez l'adresse serveur et le port (format: address:port): ");
+    io::stdout().flush().unwrap();
+    let mut server_address = String::new();
+
+    io::stdin().read_line(&mut server_address).expect("Failed to read line");
 
     let mut root_cert_store = RootCertStore::empty();
     let main_certificate = fs::read("src/certificates/certificateG1TLS.der")
@@ -35,7 +41,7 @@ async fn main() {
         .with_no_client_auth();
 
     let connector = TlsConnector::from(Arc::new(client_config));
-    let stream = TcpStream::connect("Nougat.labo24.swilabus.com:60001")
+    let stream = TcpStream::connect(server_address.trim())
         .await
         .expect("Tcp connection failed.");
 

@@ -1,5 +1,6 @@
 ## Prerequisites
 Le monitor doit être démarré avant de lancer le client, sinon aucune connexion ne se fera et le programme s'arrêtera
+L'adresse à entrer au début du programme est Nougat.labo24.swilabus.com:60001
 
 ## Compilation and Running
 Les commandes utilisées sont cargo build et cargo run sans argument
