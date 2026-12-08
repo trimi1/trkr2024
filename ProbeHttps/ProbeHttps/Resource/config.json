@@ -1,0 +1,9 @@
+{
+  "protocol": "https",
+  "multicastAddress": "224.0.0.254",
+  "multicastPort": 60202,
+  "multicastInterface": "en9",
+  "multicastDelay": 90000,
+  "unicastPort": 60000,
+  "aesKey": "EPCtxxGqG1HUvD1LWaAbjLp+iU57QoKtcwn/yX8yM0g="
+}
