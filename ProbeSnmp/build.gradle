@@ -1,0 +1,35 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+group = 'be.helmo.reseau'
+version = '1.0-SNAPSHOT'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.9.1')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    implementation files('libs/Grammar.jar')
+    //implementation files('libs/Grammar-1.0-SNAPSHOT.jar')
+    implementation 'org.json:json:20231013'
+    implementation 'org.snmp4j:snmp4j:3.7.7'
+    implementation 'org.slf4j:slf4j-api:2.0.12'
+    implementation 'org.slf4j:jul-to-slf4j:2.0.12'
+    implementation 'ch.qos.logback:logback-classic:1.5.3'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+application {
+    mainClass.set('Main')
+}
+
+run {
+    args = ['./src/main/resources/configProbes.json']
+}
