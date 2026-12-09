@@ -22,10 +22,9 @@ L'objectif du système est de superviser à distance des services réseau et app
 ---
 
 ## Fonctionnement général
-
-```text
 <img width="882" height="642" alt="image" src="https://github.com/user-attachments/assets/4431cd48-b64d-4bba-a029-b4572c272c68" />
 
+```text
 1. **Découverte & notifications (Multicast UDP)** : chaque sonde s'annonce régulièrement en multicast (`PROBE <protocol> <port>` toutes les 90 s) et notifie le `Monitor` lorsqu'une mise à jour d'état est disponible (`DATA <protocol> <port>`).
 2. **Échanges Monitor ↔ Sondes (TCP + AES-256-GCM)** : à l'initiative du `Monitor`, celui-ci envoie aux sondes la liste des services à superviser (`SETUP`) et récupère les états (`STATUSOF` → `STATUS`), le tout chiffré en **AES-256-GCM** avec une clé partagée.
 3. **Échanges Clients ↔ Monitor (TCP + TLS)** : le client se connecte au `Monitor` (avec support TLS) pour lister les services (`LISTMON` → `MON`), consulter un état (`REQUEST` → `RESPOND` : `OK`, `ALARM`, `DOWN`, `UNKNOWN`) ou ajouter un nouveau service à superviser via une URL augmentée (`NEWMON`).
