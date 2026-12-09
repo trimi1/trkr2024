@@ -24,21 +24,7 @@ L'objectif du système est de superviser à distance des services réseau et app
 ## Fonctionnement général
 
 ```text
-  [ Services externes : HTTPS / SNMP / IMAP ]
-                      ▲
-                      │  Protocoles applicatifs standards
-                      ▼
-  [ ProbeHttps ]  [ ProbeSnmp ]  [ ProbeImap ]
-         │              │              │
-         │  1. Multicast UDP (224.0.0.254) : PROBE / DATA
-         │  2. TCP Unicast chiffré AES-256-GCM (SETUP / STATUSOF / STATUS)
-         ▼              ▼              ▼
-             [   Monitor Daemon   ]
-                      ▲
-                      │  TCP (+ TLS) : LISTMON / REQUEST / NEWMON
-                      ▼
-                  [ client ]
-```
+<img width="882" height="642" alt="image" src="https://github.com/user-attachments/assets/4431cd48-b64d-4bba-a029-b4572c272c68" />
 
 1. **Découverte & notifications (Multicast UDP)** : chaque sonde s'annonce régulièrement en multicast (`PROBE <protocol> <port>` toutes les 90 s) et notifie le `Monitor` lorsqu'une mise à jour d'état est disponible (`DATA <protocol> <port>`).
 2. **Échanges Monitor ↔ Sondes (TCP + AES-256-GCM)** : à l'initiative du `Monitor`, celui-ci envoie aux sondes la liste des services à superviser (`SETUP`) et récupère les états (`STATUSOF` → `STATUS`), le tout chiffré en **AES-256-GCM** avec une clé partagée.
